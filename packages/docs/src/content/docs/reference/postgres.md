@@ -163,6 +163,92 @@ const { bookingId } = await repository.confirmBooking({
 });
 ```
 
+### `cancelBooking`
+
+```ts
+cancelBooking(bookingId: string): Promise<void>;
+```
+
+Sets a hold or confirmed booking to `cancelled`. Throws `NotFoundError` if there
+is no such booking (or it is already cancelled/expired).
+
+**Example — cancel a booking:**
+
+```ts
+import { NotFoundError } from "@apiary-dev/postgres";
+
+try {
+  await repository.cancelBooking(bookingId);
+} catch (error) {
+  if (error instanceof NotFoundError) {
+    // no such booking (or already cancelled)
+  }
+}
+```
+
+### `getBooking`
+
+```ts
+getBooking(bookingId: string): Promise<Booking | null>;
+```
+
+Returns the booking (with `start`/`end`, `status`, and customer details), or
+`null` if it does not exist.
+
+**Example — load a booking for a confirmation page:**
+
+```ts
+const booking = await repository.getBooking(bookingId);
+if (!booking) return notFound();
+return { id: booking.id, start: booking.start, status: booking.status };
+```
+
+### `listBookings`
+
+```ts
+listBookings(params: BookingListParams): Promise<Booking[]>;
+
+interface BookingListParams {
+  providerId?: string;
+  customerId?: string;
+  from?: Date;   // overlaps [from, ∞)
+  to?: Date;     // overlaps (-∞, to)
+  status?: BookingStatus;
+  limit?: number;  // default 100
+  offset?: number;
+}
+```
+
+Returns bookings matching the filters, ordered by start time.
+
+**Example — a provider's upcoming confirmed bookings:**
+
+```ts
+const bookings = await repository.listBookings({
+  providerId,
+  status: "confirmed",
+  from: new Date(),
+  limit: 50,
+});
+```
+
+### `expireHolds`
+
+```ts
+expireHolds(): Promise<number>;
+```
+
+Marks expired holds (`hold_expires_at <= now()`) as `expired` and returns how
+many were updated. `createHold` already does this inline; call it explicitly
+from a cron if you want periodic cleanup.
+
+**Example — scheduled cleanup:**
+
+```ts
+const expired = await repository.expireHolds();
+console.log(`Expired ${expired} stale holds`);
+```
+
 ## `PostgresBookingRepositoryOptions`
 
 ```ts

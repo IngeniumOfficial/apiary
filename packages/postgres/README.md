@@ -57,6 +57,12 @@ const { bookingId } = await bookings.confirmBooking({
   holdToken,
   customerDetails: { name: "Ada Lovelace" },
 });
+
+// Booking lifecycle
+const booking = await bookings.getBooking(bookingId);
+const list = await bookings.listBookings({ providerId, status: "confirmed" });
+await bookings.cancelBooking(bookingId);
+const expired = await bookings.expireHolds();
 ```
 
 ## Documentation

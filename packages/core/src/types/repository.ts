@@ -1,4 +1,23 @@
-import type { TimeRange, AvailableWindow } from "./index.js";
+import type {
+  AvailableWindow,
+  Booking,
+  BookingStatus,
+  TimeRange,
+} from "./index.js";
+
+/** Filters for {@link BookingRepository.listBookings}. */
+export interface BookingListParams {
+  providerId?: string;
+  customerId?: string;
+  /** Only bookings overlapping `[from, ∞)` */
+  from?: Date;
+  /** Only bookings overlapping `(-∞, to)` */
+  to?: Date;
+  status?: BookingStatus;
+  /** Maximum rows to return (default 100) */
+  limit?: number;
+  offset?: number;
+}
 
 export interface BookingRepository {
   /** Fetch active windows: supporting both Dynamic rules and Explicit shifts */
@@ -31,4 +50,16 @@ export interface BookingRepository {
     holdToken: string;
     customerDetails: Record<string, unknown>;
   }): Promise<{ bookingId: string }>;
+
+  /** Cancel a hold or confirmed booking */
+  cancelBooking(bookingId: string): Promise<void>;
+
+  /** Fetch a single booking, or null if it does not exist */
+  getBooking(bookingId: string): Promise<Booking | null>;
+
+  /** List bookings matching the filters, ordered by start time */
+  listBookings(params: BookingListParams): Promise<Booking[]>;
+
+  /** Mark expired holds as 'expired'; returns the number updated */
+  expireHolds(): Promise<number>;
 }

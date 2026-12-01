@@ -2,10 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { BookingRepository } from "@apiary-dev/core";
 import { ValidationError } from "@apiary-dev/core";
 import {
+  cancelBooking,
   confirmBooking,
   createHold,
+  expireHolds,
+  findNextAvailableSlot,
+  getBooking,
   getSlots,
   isRangeAvailable,
+  listBookings,
 } from "./operations.js";
 
 const at = (iso: string) => new Date(iso);
@@ -166,5 +171,60 @@ describe("createHold / confirmBooking", () => {
       customerDetails: { name: "Ada" },
     });
     expect(confirmed).toEqual({ bookingId: "booking-1" });
+  });
+});
+
+describe("booking lifecycle", () => {
+  it("delegates cancelBooking, getBooking, listBookings and expireHolds", async () => {
+    const repository = makeRepository({
+      cancelBooking: vi.fn().mockResolvedValue(undefined),
+      getBooking: vi.fn().mockResolvedValue(null),
+      listBookings: vi.fn().mockResolvedValue([]),
+      expireHolds: vi.fn().mockResolvedValue(2),
+    });
+
+    await expect(cancelBooking(repository, { bookingId: "b1" })).resolves.toBeUndefined();
+    await expect(getBooking(repository, { bookingId: "b1" })).resolves.toBeNull();
+    await expect(listBookings(repository, { providerId: "p1" })).resolves.toEqual([]);
+    await expect(expireHolds(repository)).resolves.toBe(2);
+
+    expect(repository.cancelBooking).toHaveBeenCalledWith("b1");
+    expect(repository.getBooking).toHaveBeenCalledWith("b1");
+    expect(repository.listBookings).toHaveBeenCalledWith({ providerId: "p1" });
+    expect(repository.expireHolds).toHaveBeenCalled();
+  });
+});
+
+describe("findNextAvailableSlot", () => {
+  it("returns the first available slot at or after the reference time", async () => {
+    const repository = makeRepository({
+      getAvailableWindows: vi.fn().mockResolvedValue([
+        { start: at("2026-01-05T09:00:00Z"), end: at("2026-01-05T10:00:00Z") },
+      ]),
+    });
+
+    const slot = await findNextAvailableSlot(repository, {
+      after: at("2026-01-05T00:00:00Z"),
+      timeZone: "UTC",
+      durationMinutes: 30,
+      intervalMinutes: 30,
+      lookaheadDays: 2,
+    });
+
+    expect(slot?.start.toISOString()).toBe("2026-01-05T09:00:00.000Z");
+  });
+
+  it("returns null when nothing is available in the lookahead window", async () => {
+    const repository = makeRepository();
+
+    const slot = await findNextAvailableSlot(repository, {
+      after: at("2026-01-05T00:00:00Z"),
+      timeZone: "UTC",
+      durationMinutes: 30,
+      intervalMinutes: 30,
+      lookaheadDays: 2,
+    });
+
+    expect(slot).toBeNull();
   });
 });

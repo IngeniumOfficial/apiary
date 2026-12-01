@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Pool } from "pg";
+import { NotFoundError } from "@apiary-dev/core";
 import {
   BookingConflictError,
   PostgresBookingRepository,
@@ -291,6 +292,140 @@ describe("PostgresBookingRepository", () => {
           customerDetails: {},
         }),
       ).rejects.toBeInstanceOf(BookingConflictError);
+    });
+  });
+
+  describe("cancelBooking", () => {
+    it("cancels a hold or confirmed booking", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({ rows: [{ id: "booking-1" }], rowCount: 1 });
+      const repository = repo(pool);
+
+      await expect(repository.cancelBooking("booking-1")).resolves.toBeUndefined();
+
+      const [sql, params] = queryArgs(pool);
+      expect(sql).toContain("status = 'cancelled'");
+      expect(params).toEqual(["booking-1"]);
+    });
+
+    it("throws NotFoundError when no booking was updated", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({ rows: [], rowCount: 0 });
+      const repository = repo(pool);
+
+      await expect(repository.cancelBooking("missing")).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+    });
+  });
+
+  describe("getBooking", () => {
+    const row = {
+      id: "booking-1",
+      service_id: "svc-1",
+      provider_id: "provider-1",
+      start_ts: new Date("2026-01-05T09:00:00Z"),
+      end_ts: new Date("2026-01-05T09:30:00Z"),
+      status: "confirmed",
+      customer_id: null,
+      customer_details: { name: "Ada" },
+      hold_expires_at: null,
+      created_at: new Date("2026-01-01T00:00:00Z"),
+    };
+
+    it("maps a row to a Booking", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({ rows: [row], rowCount: 1 });
+      const repository = repo(pool);
+
+      const booking = await repository.getBooking("booking-1");
+
+      expect(booking).toMatchObject({
+        id: "booking-1",
+        serviceId: "svc-1",
+        providerId: "provider-1",
+        status: "confirmed",
+        customerDetails: { name: "Ada" },
+      });
+      expect(booking?.start.toISOString()).toBe("2026-01-05T09:00:00.000Z");
+      expect(booking?.customerId).toBeUndefined();
+      expect(booking?.holdExpiresAt).toBeUndefined();
+    });
+
+    it("returns null when the booking does not exist", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({ rows: [], rowCount: 0 });
+      const repository = repo(pool);
+
+      await expect(repository.getBooking("missing")).resolves.toBeNull();
+    });
+  });
+
+  describe("listBookings", () => {
+    it("builds filters and maps rows", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({
+        rows: [
+          {
+            id: "b1",
+            service_id: "s",
+            provider_id: "p",
+            start_ts: new Date("2026-01-05T09:00:00Z"),
+            end_ts: new Date("2026-01-05T09:30:00Z"),
+            status: "confirmed",
+            customer_id: "c",
+            customer_details: null,
+            hold_expires_at: null,
+            created_at: new Date("2026-01-01T00:00:00Z"),
+          },
+        ],
+        rowCount: 1,
+      });
+      const repository = repo(pool);
+
+      const bookings = await repository.listBookings({
+        providerId: "p",
+        status: "confirmed",
+        from: new Date("2026-01-01T00:00:00Z"),
+      });
+
+      expect(bookings).toHaveLength(1);
+      const [sql, params] = queryArgs(pool);
+      expect(sql).toContain("provider_id = $1");
+      expect(sql).toContain("status = $2");
+      expect(sql).toContain("booking_window &&");
+      expect(sql).toContain("LIMIT $4 OFFSET $5");
+      expect(params.slice(0, 3)).toEqual([
+        "p",
+        "confirmed",
+        new Date("2026-01-01T00:00:00Z"),
+      ]);
+      expect(params[3]).toBe(100);
+      expect(params[4]).toBe(0);
+    });
+
+    it("uses no WHERE clause when there are no filters", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({ rows: [], rowCount: 0 });
+      const repository = repo(pool);
+
+      await repository.listBookings({});
+
+      const [sql, params] = queryArgs(pool);
+      expect(sql).not.toContain("WHERE");
+      expect(params).toEqual([100, 0]);
+    });
+  });
+
+  describe("expireHolds", () => {
+    it("returns the number of expired holds", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({ rows: [], rowCount: 3 });
+      const repository = repo(pool);
+
+      await expect(repository.expireHolds()).resolves.toBe(3);
+      const [sql] = queryArgs(pool);
+      expect(sql).toContain("status = 'expired'");
     });
   });
 });

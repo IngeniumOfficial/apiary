@@ -45,3 +45,20 @@ export interface SlotGeneratorOptions {
   /** Maximum booking horizon in minutes. Slots starting beyond now + this are excluded. */
   maxHorizonMinutes?: number;
 }
+
+export type BookingStatus = "hold" | "confirmed" | "cancelled" | "expired";
+
+/** A persisted booking or hold. */
+export interface Booking {
+  id: string;
+  serviceId: string;
+  providerId: string;
+  start: Date;
+  end: Date;
+  status: BookingStatus;
+  customerId?: string;
+  customerDetails?: Record<string, unknown>;
+  /** Present for holds; the moment the hold stops blocking the slot. */
+  holdExpiresAt?: Date;
+  createdAt: Date;
+}

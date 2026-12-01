@@ -41,6 +41,17 @@ const free = await apiary.isRangeAvailable({
 
 const { holdToken } = await apiary.createHold({ serviceId, providerId, range });
 const { bookingId } = await apiary.confirmBooking({ holdToken, customerDetails });
+
+// Booking lifecycle
+const booking = await apiary.getBooking({ bookingId });
+const upcoming = await apiary.listBookings({ providerId, status: "confirmed" });
+await apiary.cancelBooking({ bookingId });
+const next = await apiary.findNextAvailableSlot({
+  after: new Date(),
+  timeZone: "America/New_York",
+  durationMinutes: 30,
+  intervalMinutes: 15,
+});
 ```
 
 Or use the free functions directly:

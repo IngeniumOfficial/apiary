@@ -56,6 +56,29 @@ interface AvailableWindow extends TimeRange {
 }
 ```
 
+### `BookingStatus`
+
+```ts
+type BookingStatus = "hold" | "confirmed" | "cancelled" | "expired";
+```
+
+### `Booking`
+
+```ts
+interface Booking {
+  id: string;
+  serviceId: string;
+  providerId: string;
+  start: Date;
+  end: Date;
+  status: BookingStatus;
+  customerId?: string;
+  customerDetails?: Record<string, unknown>;
+  holdExpiresAt?: Date; // present for holds
+  createdAt: Date;
+}
+```
+
 ### `SlotGeneratorOptions`
 
 ```ts
@@ -146,6 +169,24 @@ interface BookingRepository {
     holdToken: string;
     customerDetails: Record<string, unknown>;
   }): Promise<{ bookingId: string }>;
+
+  cancelBooking(bookingId: string): Promise<void>;
+
+  getBooking(bookingId: string): Promise<Booking | null>;
+
+  listBookings(params: BookingListParams): Promise<Booking[]>;
+
+  expireHolds(): Promise<number>;
+}
+
+interface BookingListParams {
+  providerId?: string;
+  customerId?: string;
+  from?: Date;
+  to?: Date;
+  status?: BookingStatus;
+  limit?: number; // default 100
+  offset?: number;
 }
 ```
 
@@ -154,12 +195,13 @@ interface BookingRepository {
 ```ts
 class BookingConflictError extends Error;
 class ValidationError extends Error;
+class NotFoundError extends Error;
 ```
 
 `BookingConflictError` is thrown by adapters (such as `@apiary-dev/postgres`)
 when a hold or confirmation overlaps an existing booking or hold.
 `ValidationError` is thrown by helpers (such as `parseSlotsQuery`) on invalid
-input.
+input, and `NotFoundError` when a requested booking does not exist.
 
 ## Functions
 

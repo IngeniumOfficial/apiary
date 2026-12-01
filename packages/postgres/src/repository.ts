@@ -1,11 +1,18 @@
 import type { Pool } from "pg";
 import type {
   AvailableWindow,
+  Booking,
+  BookingListParams,
   BookingRepository,
+  BookingStatus,
   TimeRange,
   WeeklyRule,
 } from "@apiary-dev/core";
-import { BookingConflictError, expandWeeklyRules } from "@apiary-dev/core";
+import {
+  BookingConflictError,
+  NotFoundError,
+  expandWeeklyRules,
+} from "@apiary-dev/core";
 
 export { BookingConflictError } from "@apiary-dev/core";
 
@@ -20,6 +27,19 @@ const isExclusionViolation = (error: unknown): boolean =>
   typeof error === "object" &&
   error !== null &&
   (error as { code?: string }).code === EXCLUSION_VIOLATION;
+
+const toBooking = (row: any): Booking => ({
+  id: row.id,
+  serviceId: row.service_id,
+  providerId: row.provider_id,
+  start: new Date(row.start_ts),
+  end: new Date(row.end_ts),
+  status: row.status as BookingStatus,
+  customerId: row.customer_id ?? undefined,
+  customerDetails: row.customer_details ?? undefined,
+  holdExpiresAt: row.hold_expires_at ? new Date(row.hold_expires_at) : undefined,
+  createdAt: new Date(row.created_at),
+});
 
 export class PostgresBookingRepository implements BookingRepository {
   private readonly pool: Pool;
@@ -194,5 +214,93 @@ export class PostgresBookingRepository implements BookingRepository {
     }
 
     return { bookingId: result.rows[0].id };
+  }
+
+  async cancelBooking(bookingId: string): Promise<void> {
+    const result = await this.pool.query(
+      `UPDATE scheduling_bookings
+       SET status = 'cancelled'
+       WHERE id = $1::uuid AND status IN ('hold', 'confirmed')
+       RETURNING id`,
+      [bookingId],
+    );
+
+    if (result.rowCount === 0) {
+      throw new NotFoundError(
+        `Booking not found or already cancelled: ${bookingId}`,
+      );
+    }
+  }
+
+  async getBooking(bookingId: string): Promise<Booking | null> {
+    const result = await this.pool.query(
+      `SELECT id, service_id, provider_id,
+              lower(booking_window) AS start_ts,
+              upper(booking_window) AS end_ts,
+              status, customer_id, customer_details,
+              hold_expires_at, created_at
+       FROM scheduling_bookings
+       WHERE id = $1::uuid`,
+      [bookingId],
+    );
+
+    const row = result.rows[0];
+    return row ? toBooking(row) : null;
+  }
+
+  async listBookings(params: BookingListParams): Promise<Booking[]> {
+    const clauses: string[] = [];
+    const values: unknown[] = [];
+
+    const add = (sql: string, value: unknown) => {
+      clauses.push(sql.replace("$?", `$${values.length + 1}`));
+      values.push(value);
+    };
+
+    if (params.providerId) add("provider_id = $?", params.providerId);
+    if (params.customerId) add("customer_id = $?", params.customerId);
+    if (params.status) add("status = $?", params.status);
+    if (params.from) {
+      add(
+        "booking_window && tstzrange($?::timestamptz, 'infinity', '[)')",
+        params.from,
+      );
+    }
+    if (params.to) {
+      add(
+        "booking_window && tstzrange('-infinity', $?::timestamptz, '[)')",
+        params.to,
+      );
+    }
+
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    const limitIndex = values.push(params.limit ?? 100);
+    const offsetIndex = values.push(params.offset ?? 0);
+
+    const result = await this.pool.query(
+      `SELECT id, service_id, provider_id,
+              lower(booking_window) AS start_ts,
+              upper(booking_window) AS end_ts,
+              status, customer_id, customer_details,
+              hold_expires_at, created_at
+       FROM scheduling_bookings
+       ${where}
+       ORDER BY lower(booking_window)
+       LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+      values,
+    );
+
+    return result.rows.map(toBooking);
+  }
+
+  async expireHolds(): Promise<number> {
+    const result = await this.pool.query(
+      `UPDATE scheduling_bookings
+       SET status = 'expired'
+       WHERE status = 'hold' AND hold_expires_at <= now()`,
+      [],
+    );
+
+    return result.rowCount ?? 0;
   }
 }

@@ -1,14 +1,28 @@
-import type { BookingRepository, BufferConfig, TimeSlot } from "@apiary-dev/core";
+import type {
+  Booking,
+  BookingListParams,
+  BookingRepository,
+  BufferConfig,
+  TimeSlot,
+} from "@apiary-dev/core";
 import { ValidationError } from "@apiary-dev/core";
 import {
+  cancelBooking,
   confirmBooking,
   createHold,
+  expireHolds,
+  findNextAvailableSlot,
+  getBooking,
   getSlots,
   isRangeAvailable,
+  listBookings,
 } from "./operations.js";
 import type {
+  CancelBookingInput,
   ConfirmBookingInput,
   CreateHoldInput,
+  FindNextAvailableSlotInput,
+  GetBookingInput,
   GetSlotsInput,
   IsRangeAvailableInput,
 } from "./types.js";
@@ -46,6 +60,16 @@ export interface Apiary {
     input: CreateHoldInput,
   ): Promise<{ holdToken: string; expiresAt: Date }>;
   confirmBooking(input: ConfirmBookingInput): Promise<{ bookingId: string }>;
+  cancelBooking(input: CancelBookingInput): Promise<void>;
+  getBooking(input: GetBookingInput): Promise<Booking | null>;
+  listBookings(params: BookingListParams): Promise<Booking[]>;
+  expireHolds(): Promise<number>;
+  findNextAvailableSlot(
+    input: WithDefaults<
+      FindNextAvailableSlotInput,
+      "timeZone" | "durationMinutes" | "intervalMinutes"
+    >,
+  ): Promise<TimeSlot | null>;
 }
 
 function resolveRequired<T>(
@@ -108,6 +132,38 @@ export function createApiary(options: ApiaryOptions): Apiary {
     },
     confirmBooking(input) {
       return confirmBooking(repository, input);
+    },
+    cancelBooking(input) {
+      return cancelBooking(repository, input);
+    },
+    getBooking(input) {
+      return getBooking(repository, input);
+    },
+    listBookings(params) {
+      return listBookings(repository, params);
+    },
+    expireHolds() {
+      return expireHolds(repository);
+    },
+    async findNextAvailableSlot(input) {
+      return findNextAvailableSlot(repository, {
+        ...input,
+        timeZone: resolveRequired(input.timeZone, defaults.timeZone, "timeZone"),
+        durationMinutes: resolveRequired(
+          input.durationMinutes,
+          defaults.durationMinutes,
+          "durationMinutes",
+        ),
+        intervalMinutes: resolveRequired(
+          input.intervalMinutes,
+          defaults.intervalMinutes,
+          "intervalMinutes",
+        ),
+        buffers: input.buffers ?? defaults.buffers,
+        minNoticeMinutes: input.minNoticeMinutes ?? defaults.minNoticeMinutes,
+        maxHorizonMinutes: input.maxHorizonMinutes ?? defaults.maxHorizonMinutes,
+        mode: input.mode ?? defaults.mode,
+      });
     },
   };
 }

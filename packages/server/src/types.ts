@@ -49,3 +49,29 @@ export interface ConfirmBookingInput {
   holdToken: string;
   customerDetails: Record<string, unknown>;
 }
+
+/** Input for {@link cancelBooking}. */
+export interface CancelBookingInput {
+  bookingId: string;
+}
+
+/** Input for {@link getBooking}. */
+export interface GetBookingInput {
+  bookingId: string;
+}
+
+/** Input for {@link findNextAvailableSlot}. */
+export interface FindNextAvailableSlotInput {
+  /** Earliest start time to consider */
+  after: Date;
+  timeZone: string;
+  providerId?: string;
+  mode?: "dynamic" | "explicit";
+  durationMinutes: number;
+  intervalMinutes: number;
+  buffers?: BufferConfig;
+  minNoticeMinutes?: number;
+  maxHorizonMinutes?: number;
+  /** How many days ahead to search (default 14) */
+  lookaheadDays?: number;
+}

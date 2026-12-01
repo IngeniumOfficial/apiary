@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { NotFoundError } from "@apiary-dev/core";
 import {
   BookingConflictError,
   PostgresBookingRepository,
@@ -294,6 +295,66 @@ describeDb("PostgresBookingRepository (integration)", () => {
           customerDetails: {},
         }),
       ).rejects.toBeInstanceOf(BookingConflictError);
+    });
+  });
+
+  describe("booking lifecycle", () => {
+    async function confirmAt(start: string, end: string): Promise<string> {
+      const { holdToken } = await repository.createHold({
+        serviceId: SERVICE_A,
+        providerId: PROVIDER_A,
+        range: { start: at(start), end: at(end) },
+      });
+      const { bookingId } = await repository.confirmBooking({
+        holdToken,
+        customerDetails: { name: "Ada" },
+      });
+      return bookingId;
+    }
+
+    it("reads, lists and cancels a booking", async () => {
+      const bookingId = await confirmAt(
+        "2026-01-05T10:00:00Z",
+        "2026-01-05T10:30:00Z",
+      );
+
+      const booking = await repository.getBooking(bookingId);
+      expect(booking?.status).toBe("confirmed");
+      expect(booking?.start.toISOString()).toBe("2026-01-05T10:00:00.000Z");
+      expect(booking?.customerDetails).toEqual({ name: "Ada" });
+
+      const list = await repository.listBookings({ providerId: PROVIDER_A });
+      expect(list.map((b) => b.id)).toContain(bookingId);
+
+      await repository.cancelBooking(bookingId);
+      const cancelled = await repository.getBooking(bookingId);
+      expect(cancelled?.status).toBe("cancelled");
+    });
+
+    it("returns null for an unknown booking and throws NotFoundError on cancel", async () => {
+      const missing = "00000000-0000-0000-0000-0000000000ff";
+
+      await expect(repository.getBooking(missing)).resolves.toBeNull();
+      await expect(repository.cancelBooking(missing)).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+    });
+
+    it("expires stale holds", async () => {
+      await pool.query(
+        `INSERT INTO scheduling_bookings
+           (service_id, provider_id, booking_window, status, hold_expires_at)
+         VALUES ($1, $2, tstzrange($3::timestamptz, $4::timestamptz, '[)'), 'hold', now() - interval '1 minute')`,
+        [
+          SERVICE_A,
+          PROVIDER_A,
+          "2026-01-05T11:00:00Z",
+          "2026-01-05T11:30:00Z",
+        ],
+      );
+
+      const count = await repository.expireHolds();
+      expect(count).toBeGreaterThanOrEqual(1);
     });
   });
 });

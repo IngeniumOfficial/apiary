@@ -131,6 +131,25 @@ const free = await apiary.isRangeAvailable({ range, providerId });
 if (!free) return { error: "Not available" };
 ```
 
+### 5. Manage existing bookings
+
+Customers and staff need to read and cancel bookings:
+
+```ts
+const booking = await apiary.getBooking({ bookingId });
+
+const upcoming = await apiary.listBookings({
+  providerId,
+  status: "confirmed",
+  from: new Date(),
+});
+
+await apiary.cancelBooking({ bookingId });
+```
+
+`cancelBooking` throws `NotFoundError` if the booking doesn't exist (or is
+already cancelled). Cancelled bookings stop blocking availability immediately.
+
 ## Where each framework puts this
 
 - **SolidStart:** keep the facade in `src/server/apiary.ts` and call it from

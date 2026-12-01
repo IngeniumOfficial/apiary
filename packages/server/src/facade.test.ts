@@ -18,6 +18,10 @@ function makeRepository(
       expiresAt: at("2026-01-05T09:10:00Z"),
     }),
     confirmBooking: vi.fn().mockResolvedValue({ bookingId: "booking-1" }),
+    cancelBooking: vi.fn().mockResolvedValue(undefined),
+    getBooking: vi.fn().mockResolvedValue(null),
+    listBookings: vi.fn().mockResolvedValue([]),
+    expireHolds: vi.fn().mockResolvedValue(0),
     ...overrides,
   } as unknown as BookingRepository;
 }
@@ -91,5 +95,25 @@ describe("createApiary", () => {
       customerDetails: {},
     });
     expect(confirmed.bookingId).toBe("booking-1");
+  });
+
+  it("binds lifecycle operations and findNextAvailableSlot defaults", async () => {
+    const repository = makeRepository();
+    const apiary = createApiary({
+      repository,
+      defaults: { timeZone: "UTC", durationMinutes: 30, intervalMinutes: 30 },
+    });
+
+    const slot = await apiary.findNextAvailableSlot({
+      after: at("2026-01-05T00:00:00Z"),
+      lookaheadDays: 2,
+    });
+    expect(slot?.start.toISOString()).toBe("2026-01-05T09:00:00.000Z");
+
+    await apiary.cancelBooking({ bookingId: "booking-1" });
+    await apiary.expireHolds();
+
+    expect(repository.cancelBooking).toHaveBeenCalledWith("booking-1");
+    expect(repository.expireHolds).toHaveBeenCalled();
   });
 });

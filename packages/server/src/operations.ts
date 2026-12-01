@@ -1,5 +1,7 @@
 import type {
   AvailableWindow,
+  Booking,
+  BookingListParams,
   BookingRepository,
   TimeRange,
   TimeSlot,
@@ -11,8 +13,11 @@ import {
   rangesOverlap,
 } from "@apiary-dev/core";
 import type {
+  CancelBookingInput,
   ConfirmBookingInput,
   CreateHoldInput,
+  FindNextAvailableSlotInput,
+  GetBookingInput,
   GetSlotsInput,
   IsRangeAvailableInput,
 } from "./types.js";
@@ -134,4 +139,74 @@ export async function confirmBooking(
   input: ConfirmBookingInput,
 ): Promise<{ bookingId: string }> {
   return repository.confirmBooking(input);
+}
+
+/** Cancel a hold or confirmed booking. Throws `NotFoundError` if missing. */
+export async function cancelBooking(
+  repository: BookingRepository,
+  input: CancelBookingInput,
+): Promise<void> {
+  return repository.cancelBooking(input.bookingId);
+}
+
+/** Fetch a single booking, or `null` if it does not exist. */
+export async function getBooking(
+  repository: BookingRepository,
+  input: GetBookingInput,
+): Promise<Booking | null> {
+  return repository.getBooking(input.bookingId);
+}
+
+/** List bookings matching the given filters, ordered by start time. */
+export async function listBookings(
+  repository: BookingRepository,
+  params: BookingListParams,
+): Promise<Booking[]> {
+  return repository.listBookings(params);
+}
+
+/** Mark expired holds as `expired`. Returns the number updated. */
+export async function expireHolds(
+  repository: BookingRepository,
+): Promise<number> {
+  return repository.expireHolds();
+}
+
+/**
+ * Find the first bookable slot at or after `after`, scanning forward in
+ * one-day chunks up to `lookaheadDays` (default 14).
+ */
+export async function findNextAvailableSlot(
+  repository: BookingRepository,
+  input: FindNextAvailableSlotInput,
+): Promise<TimeSlot | null> {
+  const lookaheadDays = input.lookaheadDays ?? 14;
+  const chunkMs = 24 * 60 * 60 * 1000;
+  const afterMs = input.after.getTime();
+  const endMs = afterMs + lookaheadDays * chunkMs;
+
+  for (let chunkStart = afterMs; chunkStart < endMs; chunkStart += chunkMs) {
+    const chunkEnd = Math.min(chunkStart + chunkMs, endMs);
+
+    const slots = await getSlots(repository, {
+      startDate: new Date(chunkStart),
+      endDate: new Date(chunkEnd),
+      timeZone: input.timeZone,
+      providerId: input.providerId,
+      mode: input.mode,
+      durationMinutes: input.durationMinutes,
+      intervalMinutes: input.intervalMinutes,
+      buffers: input.buffers,
+      minNoticeMinutes: input.minNoticeMinutes,
+      maxHorizonMinutes: input.maxHorizonMinutes,
+      now: input.after,
+    });
+
+    const match = slots.find(
+      (slot) => slot.available && slot.start.getTime() >= afterMs,
+    );
+    if (match) return match;
+  }
+
+  return null;
 }

@@ -96,6 +96,16 @@ const { bookingId } = await apiary.confirmBooking({
 });
 ```
 
+### `apiary.cancelBooking` / `apiary.getBooking` / `apiary.listBookings` / `apiary.expireHolds`
+
+Bound lifecycle operations (see the free functions below).
+
+### `apiary.findNextAvailableSlot(input)`
+
+Bound [`findNextAvailableSlot`](#findnextavailableslot) with `timeZone`,
+`durationMinutes`, `intervalMinutes`, `buffers`, and notice/horizon defaults
+applied.
+
 ## `getSlots`
 
 ```ts
@@ -242,6 +252,136 @@ const { bookingId } = await confirmBooking(repository, {
   holdToken,
   customerDetails: { name, email },
 });
+```
+
+## `cancelBooking`
+
+```ts
+function cancelBooking(
+  repository: BookingRepository,
+  input: { bookingId: string },
+): Promise<void>;
+```
+
+Cancels a hold or confirmed booking. Throws `NotFoundError` if it does not
+exist.
+
+**Example — cancel from a "manage booking" page:**
+
+```ts
+import { cancelBooking } from "@apiary-dev/server";
+
+await cancelBooking(repository, { bookingId });
+```
+
+## `getBooking`
+
+```ts
+function getBooking(
+  repository: BookingRepository,
+  input: { bookingId: string },
+): Promise<Booking | null>;
+```
+
+Returns the booking, or `null` if it does not exist.
+
+**Example — load a booking:**
+
+```ts
+import { getBooking } from "@apiary-dev/server";
+
+const booking = await getBooking(repository, { bookingId });
+if (!booking) return notFound();
+```
+
+## `listBookings`
+
+```ts
+function listBookings(
+  repository: BookingRepository,
+  params: BookingListParams,
+): Promise<Booking[]>;
+
+interface BookingListParams {
+  providerId?: string;
+  customerId?: string;
+  from?: Date;
+  to?: Date;
+  status?: BookingStatus;
+  limit?: number; // default 100
+  offset?: number;
+}
+```
+
+Lists bookings matching the filters, ordered by start time.
+
+**Example — a provider's upcoming bookings:**
+
+```ts
+import { listBookings } from "@apiary-dev/server";
+
+const upcoming = await listBookings(repository, {
+  providerId,
+  status: "confirmed",
+  from: new Date(),
+});
+```
+
+## `expireHolds`
+
+```ts
+function expireHolds(repository: BookingRepository): Promise<number>;
+```
+
+Marks expired holds as `expired` and returns how many were updated.
+
+**Example — periodic cleanup:**
+
+```ts
+import { expireHolds } from "@apiary-dev/server";
+
+const expired = await expireHolds(repository);
+```
+
+## `findNextAvailableSlot`
+
+```ts
+function findNextAvailableSlot(
+  repository: BookingRepository,
+  input: FindNextAvailableSlotInput,
+): Promise<TimeSlot | null>;
+
+interface FindNextAvailableSlotInput {
+  after: Date;
+  timeZone: string;
+  providerId?: string;
+  mode?: "dynamic" | "explicit";
+  durationMinutes: number;
+  intervalMinutes: number;
+  buffers?: BufferConfig;
+  minNoticeMinutes?: number;
+  maxHorizonMinutes?: number;
+  lookaheadDays?: number; // default 14
+}
+```
+
+Scans forward in one-day chunks from `after` and returns the first bookable
+slot, or `null` if none is found within `lookaheadDays`.
+
+**Example — a "next available" button:**
+
+```ts
+import { findNextAvailableSlot, serializeSlot } from "@apiary-dev/server";
+
+const next = await findNextAvailableSlot(repository, {
+  after: new Date(),
+  timeZone: "America/New_York",
+  providerId,
+  durationMinutes: 30,
+  intervalMinutes: 15,
+});
+
+return next ? serializeSlot(next) : null;
 ```
 
 ## Helpers
