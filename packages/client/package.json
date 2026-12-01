@@ -1,6 +1,6 @@
 {
   "name": "@apiary-dev/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed fetch client for the Apiary server REST API",
   "license": "ISC",
   "type": "module",
