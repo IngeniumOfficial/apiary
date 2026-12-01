@@ -76,7 +76,7 @@ See the [`@apiary-dev/client` reference](reference/client/) for usage.
 Unstyled, modular SolidJS widgets. Install alongside Solid:
 
 ```bash
-pnpm add @apiary-dev/solid solid-js
+pnpm add @apiary-dev/solid solid-js @solidjs/web
 ```
 
 See the [`@apiary-dev/solid` reference](reference/solid/) for props and styling.

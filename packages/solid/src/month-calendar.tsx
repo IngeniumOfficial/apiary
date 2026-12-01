@@ -1,4 +1,5 @@
-import { For, createMemo, type JSX } from "solid-js";
+import { For, createMemo } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { CalendarDay } from "@apiary-dev/core";
 import { buildCalendar, type MonthCalendarOptions } from "./model.js";
 
@@ -7,8 +8,6 @@ export interface MonthCalendarProps extends MonthCalendarOptions {
   class?: string;
   /** Inline style on the root element */
   style?: JSX.CSSProperties | string;
-  /** Conditional classes on the root element */
-  classList?: Record<string, boolean | undefined>;
   /** Class (or function) for each week row */
   weekClass?: string | ((days: CalendarDay[]) => string);
   /** Class (or function) for each day cell */
@@ -51,7 +50,6 @@ export function MonthCalendar(props: MonthCalendarProps): JSX.Element {
   return (
     <div
       class={cx("apiary-calendar", props.class)}
-      classList={props.classList}
       style={props.style}
       data-month={`${props.year}-${props.month}`}
     >
@@ -104,7 +102,9 @@ export function MonthCalendar(props: MonthCalendarProps): JSX.Element {
                     data-blocked={day.isBlocked ? "" : undefined}
                     data-today={day.isToday ? "" : undefined}
                     disabled={day.isBlocked}
-                    aria-selected={props.selected === day.isoString}
+                    aria-selected={
+                      props.selected === day.isoString ? "true" : "false"
+                    }
                     aria-label={
                       props.dayLabel ? props.dayLabel(day) : day.isoString
                     }

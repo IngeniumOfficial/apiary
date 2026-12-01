@@ -1,18 +1,21 @@
 ---
 title: "@apiary-dev/solid Reference"
-description: "Unstyled, modular SolidJS widgets — components, props, and helpers."
+description: "Unstyled, modular SolidJS 2 widgets — components, props, and helpers."
 ---
 
-`@apiary-dev/solid` provides **unstyled**, highly modular SolidJS widgets. No CSS
-ships; every element accepts class/style props, and `renderDay` / `renderSlot`
-let you replace the markup entirely. Data is passed in as props, so the widgets
-work with `@apiary-dev/client`, a server function, or anything else.
+`@apiary-dev/solid` provides **unstyled**, highly modular widgets for **Solid 2**.
+No CSS ships; every element accepts class/style props, and `renderDay` /
+`renderSlot` let you replace the markup entirely. Data is passed in as props, so
+the widgets work with `@apiary-dev/client`, a server function, or anything else.
 
 ## Install
 
 ```bash
-pnpm add @apiary-dev/solid solid-js
+pnpm add @apiary-dev/solid solid-js @solidjs/web
 ```
+
+Requires Solid 2 (`solid-js` ^2 and `@solidjs/web` ^2). The package ships ESM
+only, matching Solid 2's module format.
 
 ## `MonthCalendar`
 
@@ -25,7 +28,7 @@ function MonthCalendar(props: MonthCalendarProps): JSX.Element;
 | `year` | `number` | |
 | `month` | `number` | 1-indexed |
 | `weekStartsOn` | `0 \| 1` | default `0` (Sunday) |
-| `class` / `style` / `classList` | string / style / record | applied to the root |
+| `class` / `style` | string / style | applied to the root |
 | `weekClass` | `string \| (days) => string` | per week row |
 | `dayClass` | `string \| (day) => string` | per day cell |
 | `blockedDayClass` / `todayClass` / `weekendClass` / `selectedClass` | `string` | state modifiers |
@@ -63,7 +66,7 @@ function SlotPicker(props: SlotPickerProps): JSX.Element;
 | Prop | Type | Notes |
 | --- | --- | --- |
 | `slots` | `TimeSlot[]` | |
-| `class` / `style` / `classList` | string / style / record | applied to the root |
+| `class` / `style` | string / style | applied to the root |
 | `slotClass` | `string \| (slot) => string` | per slot button |
 | `availableSlotClass` / `unavailableSlotClass` / `selectedSlotClass` | `string` | state modifiers |
 | `selectedStart` | `string` | selected slot start (ISO) |
@@ -124,7 +127,7 @@ const counts = summarizeAvailability(slots, "America/New_York");
 
 - **No bundled CSS.** Components emit semantic class names
   (`apiary-calendar__day`, `apiary-slots__slot`, …) and data attributes.
-- **Class/style at every level** via the per-part props above, plus `classList`.
+- **Class/style at every level** via the per-part props above.
 - **Total control** through `renderDay` and `renderSlot`, which receive the
   domain object and default content.
 - Works with plain CSS, CSS modules, or CSS-in-JS — nothing is imposed.

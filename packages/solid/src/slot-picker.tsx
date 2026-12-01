@@ -1,4 +1,5 @@
-import { For, type JSX } from "solid-js";
+import { For } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { TimeSlot } from "@apiary-dev/core";
 
 export interface SlotPickerProps {
@@ -7,8 +8,6 @@ export interface SlotPickerProps {
   class?: string;
   /** Inline style on the root element */
   style?: JSX.CSSProperties | string;
-  /** Conditional classes on the root element */
-  classList?: Record<string, boolean | undefined>;
   /** Class (or function) for each slot button */
   slotClass?: string | ((slot: TimeSlot) => string);
   /** Extra class for available slots */
@@ -48,7 +47,6 @@ export function SlotPicker(props: SlotPickerProps): JSX.Element {
   return (
     <div
       class={cx("apiary-slots", props.class)}
-      classList={props.classList}
       style={props.style}
       role="listbox"
     >
@@ -93,7 +91,7 @@ export function SlotPicker(props: SlotPickerProps): JSX.Element {
               )}
               data-start={slot.start.toISOString()}
               data-available={slot.available ? "" : undefined}
-              aria-selected={selected()}
+              aria-selected={selected() ? "true" : "false"}
               disabled={!slot.available}
               onClick={() => props.onSelect?.(slot)}
             >

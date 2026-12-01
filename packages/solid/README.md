@@ -1,13 +1,16 @@
 # @apiary-dev/solid
 
-Unstyled, modular SolidJS widgets for Apiary. Ship scheduling UI without
+Unstyled, modular **SolidJS 2** widgets for Apiary. Ship scheduling UI without
 inheriting anyone's design system: every element takes class/style props, every
 piece can be replaced with a render prop, and nothing ships CSS.
+
+Requires Solid 2 (`solid-js` ^2 and `@solidjs/web` ^2); the package ships ESM
+only, matching Solid 2.
 
 ## Install
 
 ```bash
-pnpm add @apiary-dev/solid solid-js
+pnpm add @apiary-dev/solid solid-js @solidjs/web
 ```
 
 ## Components
@@ -29,9 +32,9 @@ import { MonthCalendar } from "@apiary-dev/solid";
 />
 ```
 
-Customise structure and styling with per-part class props, `classList`, `style`,
-`renderDay`, and `dayLabel`. Day cells expose `data-date`, `data-today`, and
-`data-blocked` attributes.
+Customise structure and styling with per-part class props, `style`, `renderDay`,
+and `dayLabel`. Day cells expose `data-date`, `data-today`, and `data-blocked`
+attributes.
 
 ### `SlotPicker`
 
