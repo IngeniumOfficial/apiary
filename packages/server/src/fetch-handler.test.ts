@@ -198,4 +198,34 @@ describe("createFetchHandler", () => {
 
     expect(res.status).toBe(200);
   });
+
+  it("GET /availability/calendar summarizes per day", async () => {
+    const start = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    start.setUTCHours(9, 0, 0, 0);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+
+    const handler = makeHandler({
+      getAvailableWindows: vi.fn().mockResolvedValue([{ start, end }]),
+    });
+
+    const query = new URLSearchParams({
+      start: new Date(start.getTime() - 60 * 60 * 1000).toISOString(),
+      end: new Date(end.getTime() + 60 * 60 * 1000).toISOString(),
+      timeZone: "UTC",
+      duration: "30",
+      interval: "30",
+    });
+
+    const res = await handler(
+      new Request(`http://test/availability/calendar?${query}`),
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      days: Array<{ isoString: string; date: string; availableCount: number }>;
+    };
+    expect(body.days).toHaveLength(1);
+    expect(body.days[0].availableCount).toBe(2);
+    expect(typeof body.days[0].date).toBe("string");
+  });
 });

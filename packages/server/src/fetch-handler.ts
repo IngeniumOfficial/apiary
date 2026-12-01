@@ -9,6 +9,7 @@ import type { ApiaryOptions } from "./facade.js";
 import {
   parseSlotsQuery,
   serializeBooking,
+  serializeCalendarDayAvailability,
   serializeSlot,
 } from "./parse.js";
 
@@ -111,6 +112,13 @@ export function createFetchHandler(
       if (method === "GET" && path === "/slots") {
         const slots = await apiary.getSlots(parseSlotsQuery(params));
         return json({ slots: slots.map(serializeSlot) });
+      }
+
+      if (method === "GET" && path === "/availability/calendar") {
+        const days = await apiary.getCalendarAvailability(
+          parseSlotsQuery(params),
+        );
+        return json({ days: days.map(serializeCalendarDayAvailability) });
       }
 
       if (method === "GET" && path === "/next-slot") {

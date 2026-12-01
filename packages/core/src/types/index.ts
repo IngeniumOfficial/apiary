@@ -62,3 +62,15 @@ export interface Booking {
   holdExpiresAt?: Date;
   createdAt: Date;
 }
+
+/** Per-day availability summary. */
+export interface CalendarDayAvailability {
+  /** Local calendar key, "YYYY-MM-DD" */
+  isoString: string;
+  /** Local midnight of the day, as an exact UTC Date */
+  date: Date;
+  /** Number of available slots that day */
+  availableCount: number;
+  /** Start of the first available slot that day, if any */
+  firstAvailable?: Date;
+}

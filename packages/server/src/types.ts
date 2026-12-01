@@ -79,14 +79,4 @@ export interface FindNextAvailableSlotInput {
 /** Input for {@link getCalendarAvailability} (same shape as {@link GetSlotsInput}). */
 export type CalendarAvailabilityInput = GetSlotsInput;
 
-/** Per-day availability summary returned by {@link getCalendarAvailability}. */
-export interface CalendarDayAvailability {
-  /** Local calendar key, "YYYY-MM-DD" */
-  isoString: string;
-  /** Local midnight of the day, as an exact UTC Date */
-  date: Date;
-  /** Number of available slots that day */
-  availableCount: number;
-  /** Start of the first available slot that day, if any */
-  firstAvailable?: Date;
-}
+export type { CalendarDayAvailability } from "@apiary-dev/core";

@@ -427,6 +427,7 @@ export const handler = createFetchHandler({
 | --- | --- | --- | --- |
 | GET | `/slots` | `parseSlotsQuery` params | `{ slots }` |
 | GET | `/next-slot` | `after`, `timeZone`, `duration`, `interval`, `providerId`, `lookaheadDays` | `{ slot \| null }` |
+| GET | `/availability/calendar` | `parseSlotsQuery` params | `{ days }` |
 | POST | `/holds` | `{ serviceId, providerId, start, end, customerId? }` | `201 { holdToken, expiresAt }` |
 | POST | `/bookings/confirm` | `{ holdToken, customerDetails }` | `{ bookingId }` |
 | GET | `/bookings` | `providerId`, `customerId`, `status`, `from`, `to`, `limit`, `offset` | `{ bookings }` |

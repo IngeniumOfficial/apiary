@@ -96,8 +96,9 @@ export default {
 };
 ```
 
-Routes: `GET /slots`, `GET /next-slot`, `POST /holds`, `POST /bookings/confirm`,
-`GET /bookings`, `GET /bookings/:id`, `POST /bookings/:id/cancel`.
+Routes: `GET /slots`, `GET /availability/calendar`, `GET /next-slot`,
+`POST /holds`, `POST /bookings/confirm`, `GET /bookings`, `GET /bookings/:id`,
+`POST /bookings/:id/cancel`.
 
 ## Documentation
 

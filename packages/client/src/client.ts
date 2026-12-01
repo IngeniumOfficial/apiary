@@ -1,4 +1,4 @@
-import type { Booking, TimeSlot } from "@apiary-dev/core";
+import type { Booking, CalendarDayAvailability, TimeSlot } from "@apiary-dev/core";
 import {
   BookingConflictError,
   NotFoundError,
@@ -75,6 +75,38 @@ const deserializeBooking = (booking: SerializedBooking): Booking => ({
     : undefined,
 });
 
+interface SerializedCalendarDay {
+  isoString: string;
+  date: string;
+  availableCount: number;
+  firstAvailable?: string;
+}
+
+const deserializeCalendarDay = (
+  day: SerializedCalendarDay,
+): CalendarDayAvailability => ({
+  isoString: day.isoString,
+  date: toDate(day.date),
+  availableCount: day.availableCount,
+  firstAvailable: day.firstAvailable ? toDate(day.firstAvailable) : undefined,
+});
+
+function slotsQuery(params: GetSlotsParams): string {
+  return toQuery({
+    start: params.startDate.toISOString(),
+    end: params.endDate.toISOString(),
+    timeZone: params.timeZone,
+    providerId: params.providerId,
+    mode: params.mode,
+    duration: params.durationMinutes,
+    interval: params.intervalMinutes,
+    bufferBefore: params.buffers?.beforeMinutes,
+    bufferAfter: params.buffers?.afterMinutes,
+    minNotice: params.minNoticeMinutes,
+    maxHorizon: params.maxHorizonMinutes,
+  });
+}
+
 /** Typed client for the `@apiary-dev/server` REST handler. */
 export class ApiaryClient {
   private readonly baseUrl: string;
@@ -130,24 +162,19 @@ export class ApiaryClient {
   }
 
   async getSlots(params: GetSlotsParams): Promise<TimeSlot[]> {
-    const query = toQuery({
-      start: params.startDate.toISOString(),
-      end: params.endDate.toISOString(),
-      timeZone: params.timeZone,
-      providerId: params.providerId,
-      mode: params.mode,
-      duration: params.durationMinutes,
-      interval: params.intervalMinutes,
-      bufferBefore: params.buffers?.beforeMinutes,
-      bufferAfter: params.buffers?.afterMinutes,
-      minNotice: params.minNoticeMinutes,
-      maxHorizon: params.maxHorizonMinutes,
-    });
-
     const data = await this.request<{ slots: SerializedSlot[] }>(
-      `/slots${query}`,
+      `/slots${slotsQuery(params)}`,
     );
     return data.slots.map(deserializeSlot);
+  }
+
+  async getCalendarAvailability(
+    params: GetSlotsParams,
+  ): Promise<CalendarDayAvailability[]> {
+    const data = await this.request<{ days: SerializedCalendarDay[] }>(
+      `/availability/calendar${slotsQuery(params)}`,
+    );
+    return data.days.map(deserializeCalendarDay);
   }
 
   async findNextAvailableSlot(

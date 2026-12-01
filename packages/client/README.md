@@ -42,8 +42,8 @@ const { bookingId } = await api.confirmBooking({
 await api.cancelBooking(bookingId);
 ```
 
-Methods: `getSlots`, `findNextAvailableSlot`, `createHold`, `confirmBooking`,
-`getBooking`, `listBookings`, `cancelBooking`.
+Methods: `getSlots`, `getCalendarAvailability`, `findNextAvailableSlot`,
+`createHold`, `confirmBooking`, `getBooking`, `listBookings`, `cancelBooking`.
 
 Error responses map to the core domain errors: `409 → BookingConflictError`,
 `400 → ValidationError`, `404 → NotFoundError`. Other failures throw

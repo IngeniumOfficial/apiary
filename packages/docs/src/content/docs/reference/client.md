@@ -66,6 +66,29 @@ const slots = await api.getSlots({
 const bookable = slots.filter((slot) => slot.available);
 ```
 
+### `getCalendarAvailability`
+
+```ts
+getCalendarAvailability(
+  params: GetSlotsParams,
+): Promise<CalendarDayAvailability[]>;
+```
+
+Returns per-day availability summaries (same params as `getSlots`).
+
+**Example — render a month heat-map:**
+
+```ts
+const days = await api.getCalendarAvailability({
+  startDate: new Date("2026-01-01T00:00:00Z"),
+  endDate: new Date("2026-02-01T00:00:00Z"),
+  timeZone: "America/New_York",
+  durationMinutes: 30,
+  intervalMinutes: 15,
+});
+// [{ isoString: "2026-01-05", date: Date, availableCount: 12, firstAvailable: Date }, ...]
+```
+
 ### `findNextAvailableSlot`
 
 ```ts

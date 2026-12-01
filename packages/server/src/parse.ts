@@ -1,6 +1,7 @@
 import type {
   Booking,
   BookingStatus,
+  CalendarDayAvailability,
   TimeRange,
   TimeSlot,
 } from "@apiary-dev/core";
@@ -137,5 +138,22 @@ export function serializeBooking(booking: Booking): {
     customerDetails: booking.customerDetails,
     holdExpiresAt: booking.holdExpiresAt?.toISOString(),
     createdAt: booking.createdAt.toISOString(),
+  };
+}
+
+/** Serialize a per-day availability summary for JSON transport. */
+export function serializeCalendarDayAvailability(
+  day: CalendarDayAvailability,
+): {
+  isoString: string;
+  date: string;
+  availableCount: number;
+  firstAvailable?: string;
+} {
+  return {
+    isoString: day.isoString,
+    date: day.date.toISOString(),
+    availableCount: day.availableCount,
+    firstAvailable: day.firstAvailable?.toISOString(),
   };
 }

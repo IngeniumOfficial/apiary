@@ -176,4 +176,28 @@ describe("ApiaryClient", () => {
       }),
     ).resolves.toEqual({ bookingId: "booking-1" });
   });
+
+  it("getCalendarAvailability deserializes dates", async () => {
+    const fetchImpl = mockFetch(200, {
+      days: [
+        {
+          isoString: "2026-01-05",
+          date: "2026-01-05T00:00:00.000Z",
+          availableCount: 3,
+          firstAvailable: "2026-01-05T09:00:00.000Z",
+        },
+      ],
+    });
+
+    const days = await client(fetchImpl).getCalendarAvailability(slotsParams);
+
+    expect(days[0].date).toBeInstanceOf(Date);
+    expect(days[0].availableCount).toBe(3);
+    expect(days[0].firstAvailable?.toISOString()).toBe(
+      "2026-01-05T09:00:00.000Z",
+    );
+
+    const [url] = firstCall(fetchImpl);
+    expect(url).toContain("/availability/calendar");
+  });
 });
