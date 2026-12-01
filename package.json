@@ -7,8 +7,8 @@
     "vitest": "^5.0.5"
   },
   "scripts": {
-    "build": "pnpm --filter @apiary-dev/core build && pnpm --filter @apiary-dev/postgres build && pnpm --filter @apiary-dev/server build",
-    "typecheck": "pnpm --filter @apiary-dev/core exec tsc -p tsconfig.json && pnpm --filter @apiary-dev/postgres exec tsc -p tsconfig.json && pnpm --filter @apiary-dev/server exec tsc -p tsconfig.json",
+    "build": "pnpm --filter @apiary-dev/core build && pnpm --filter @apiary-dev/postgres build && pnpm --filter @apiary-dev/server build && pnpm --filter @apiary-dev/client build",
+    "typecheck": "pnpm --filter @apiary-dev/core exec tsc -p tsconfig.json && pnpm --filter @apiary-dev/postgres exec tsc -p tsconfig.json && pnpm --filter @apiary-dev/server exec tsc -p tsconfig.json && pnpm --filter @apiary-dev/client exec tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",

@@ -60,6 +60,17 @@ pnpm add @apiary-dev/server
 See the [Server Operations guide](guides/server-integration/) for wiring it into
 your framework.
 
+## `@apiary-dev/client`
+
+The typed client for the server's REST handler. Add it to your frontend or any
+consumer of the API:
+
+```bash
+pnpm add @apiary-dev/client
+```
+
+See the [`@apiary-dev/client` reference](reference/client/) for usage.
+
 ## ESM and CJS
 
 All packages are authored in TypeScript with `moduleResolution: "nodenext"`

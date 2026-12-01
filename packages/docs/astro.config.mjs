@@ -53,6 +53,7 @@ export default defineConfig({
             { label: "@apiary-dev/core", slug: "reference/core" },
             { label: "@apiary-dev/postgres", slug: "reference/postgres" },
             { label: "@apiary-dev/server", slug: "reference/server" },
+            { label: "@apiary-dev/client", slug: "reference/client" },
           ],
         },
       ],
