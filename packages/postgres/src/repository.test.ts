@@ -67,7 +67,7 @@ describe("PostgresBookingRepository", () => {
       expect(params).toEqual(["provider-1"]);
     });
 
-    it("throws a BookingConflictError when a business hour is overnight", async () => {
+    it("expands overnight business hours across midnight", async () => {
       const pool = fakePool();
       pool.query.mockResolvedValue({
         rows: [
@@ -76,14 +76,19 @@ describe("PostgresBookingRepository", () => {
       });
       const repository = repo(pool);
 
-      await expect(
-        repository.getAvailableWindows({
-          startDate: new Date("2026-01-05T00:00:00Z"),
-          endDate: new Date("2026-01-06T00:00:00Z"),
-          mode: "dynamic",
-          timeZone: "UTC",
-        }),
-      ).rejects.toThrow(/overnight/);
+      const windows = await repository.getAvailableWindows({
+        startDate: new Date("2026-01-05T00:00:00Z"),
+        endDate: new Date("2026-01-07T00:00:00Z"),
+        mode: "dynamic",
+        timeZone: "UTC",
+      });
+
+      expect(windows).toEqual([
+        {
+          start: new Date("2026-01-05T22:00:00Z"),
+          end: new Date("2026-01-06T02:00:00Z"),
+        },
+      ]);
     });
   });
 

@@ -154,14 +154,43 @@ describe("expandWeeklyRules", () => {
     ).toThrow(/Invalid time/);
   });
 
-  it("throws on overnight rules (endTime before startTime)", () => {
-    expect(() =>
-      expandWeeklyRules({
-        rules: [{ dayOfWeek: 1, startTime: "22:00", endTime: "02:00" }],
-        startDate: at("2026-01-05T00:00:00Z"),
-        endDate: at("2026-01-06T00:00:00Z"),
-        timeZone: "UTC",
-      }),
-    ).toThrow(/overnight/);
+  it("supports overnight rules that cross midnight", () => {
+    const windows = expandWeeklyRules({
+      rules: [{ dayOfWeek: 1, startTime: "22:00", endTime: "02:00" }], // Monday
+      startDate: at("2026-01-05T00:00:00Z"), // Mon
+      endDate: at("2026-01-07T00:00:00Z"), // Wed
+      timeZone: "UTC",
+    });
+
+    expect(windows.map(asIso)).toEqual([
+      ["2026-01-05T22:00:00.000Z", "2026-01-06T02:00:00.000Z"],
+    ]);
+  });
+
+  it("supports 24-hour rules (equal start and end)", () => {
+    const windows = expandWeeklyRules({
+      rules: [{ dayOfWeek: 1, startTime: "00:00", endTime: "00:00" }],
+      startDate: at("2026-01-05T00:00:00Z"),
+      endDate: at("2026-01-07T00:00:00Z"),
+      timeZone: "UTC",
+    });
+
+    expect(windows.map(asIso)).toEqual([
+      ["2026-01-05T00:00:00.000Z", "2026-01-06T00:00:00.000Z"],
+    ]);
+  });
+
+  it("converts overnight rules in a timezone", () => {
+    // Monday 22:00 -> Tuesday 02:00 in New York (EST, UTC-5)
+    const windows = expandWeeklyRules({
+      rules: [{ dayOfWeek: 1, startTime: "22:00", endTime: "02:00" }],
+      startDate: at("2026-01-05T00:00:00Z"),
+      endDate: at("2026-01-07T00:00:00Z"),
+      timeZone: "America/New_York",
+    });
+
+    expect(windows.map(asIso)).toEqual([
+      ["2026-01-06T03:00:00.000Z", "2026-01-06T07:00:00.000Z"],
+    ]);
   });
 });

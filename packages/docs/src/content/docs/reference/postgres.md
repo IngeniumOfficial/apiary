@@ -284,7 +284,7 @@ The migration (`src/migrations/001_init.sql`) creates:
 
 | Table | Purpose | Notable constraints |
 | --- | --- | --- |
-| `scheduling_business_hours` | Weekly rules (dynamic mode) | `day_of_week` 0–6, `end_time > start_time`, nullable `provider_id` (global fallback) |
+| `scheduling_business_hours` | Weekly rules (dynamic mode) | `day_of_week` 0–6, nullable `provider_id` (global fallback); `end_time` may be earlier than `start_time` for overnight rules |
 | `scheduling_shifts` | Admin shifts (explicit mode) | `shift_window TSTZRANGE`, `is_published` gates availability |
 | `scheduling_bookings` | Holds + confirmed bookings | `EXCLUDE USING GIST (provider_id WITH =, booking_window WITH &&) WHERE status IN ('hold','confirmed')` |
 

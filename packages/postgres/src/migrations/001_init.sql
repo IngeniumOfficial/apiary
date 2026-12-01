@@ -6,6 +6,8 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 -- Dynamic business hours (weekly recurring rules, expressed in local
 -- wall-clock time; the caller supplies the IANA timezone when reading).
+-- end_time may be earlier than start_time to express an overnight rule that
+-- ends on the following day.
 -- provider_id NULL = global/default rule applying to all providers.
 CREATE TABLE scheduling_business_hours (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -13,8 +15,7 @@ CREATE TABLE scheduling_business_hours (
   day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT business_hours_valid_span CHECK (end_time > start_time)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX scheduling_business_hours_provider_idx

@@ -108,7 +108,7 @@ type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday … 6 = Saturday
 interface WeeklyRule {
   dayOfWeek: DayOfWeek;
   startTime: string; // 24-hour "HH:mm", local wall-clock
-  endTime: string;   // 24-hour "HH:mm", strictly after startTime
+  endTime: string;   // 24-hour "HH:mm"; earlier than startTime = overnight
 }
 ```
 
@@ -261,8 +261,9 @@ function expandWeeklyRules(options: WeeklyAvailabilityOptions): AvailableWindow[
 ```
 
 Expands weekly wall-clock rules into clipped, sorted, deduplicated UTC windows
-within `[startDate, endDate)`. Throws on invalid time strings and overnight
-spans (`endTime <= startTime`).
+within `[startDate, endDate)`. Overnight rules (`endTime <= startTime`) end on
+the following day; equal times mean a 24-hour window. Throws on invalid time
+strings.
 
 **Example — Mon/Wed/Fri business hours in New York:**
 

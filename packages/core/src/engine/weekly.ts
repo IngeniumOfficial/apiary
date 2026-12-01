@@ -13,7 +13,11 @@ export interface WeeklyRule {
   dayOfWeek: DayOfWeek;
   /** Local wall-clock start, 24-hour "HH:mm" */
   startTime: string;
-  /** Local wall-clock end, 24-hour "HH:mm". Must be strictly after startTime. */
+  /**
+   * Local wall-clock end, 24-hour "HH:mm". If earlier than `startTime`, the
+   * window crosses midnight and ends on the following day. Equal times mean a
+   * 24-hour window.
+   */
   endTime: string;
 }
 
@@ -46,14 +50,27 @@ const parseTime = (time: string): { hour: number; minute: number } => {
 const weekdayOf = (wallClock: WallClockTime): number =>
   new Date(wallClock.year, wallClock.month - 1, wallClock.day).getDay();
 
+const nextCalendarDay = (wallClock: WallClockTime): WallClockTime => {
+  const next = new Date(
+    Date.UTC(wallClock.year, wallClock.month - 1, wallClock.day) + DAY_MS,
+  );
+  return {
+    ...wallClock,
+    year: next.getUTCFullYear(),
+    month: next.getUTCMonth() + 1,
+    day: next.getUTCDate(),
+  };
+};
+
 /**
  * Expands weekly recurring rules into concrete windows within [startDate, endDate].
  *
  * Rules are expressed in local wall-clock time; windows are converted to UTC and
- * clipped to the requested range. DST transitions are handled per-day via Intl,
- * and duplicate windows (e.g. around a fall-back transition) are collapsed.
+ * clipped to the requested range. Overnight rules (`endTime <= startTime`) end
+ * on the following day. DST transitions are handled per-day via Intl, and
+ * duplicate windows (e.g. around a fall-back transition) are collapsed.
  *
- * @throws If a rule has an invalid time string or an overnight span (endTime <= startTime).
+ * @throws If a rule has an invalid time string.
  */
 export function expandWeeklyRules(
   options: WeeklyAvailabilityOptions,
@@ -67,12 +84,9 @@ export function expandWeeklyRules(
   const parsedRules = rules.map((rule) => {
     const start = parseTime(rule.startTime);
     const end = parseTime(rule.endTime);
-    if (end.hour * 60 + end.minute <= start.hour * 60 + start.minute) {
-      throw new Error(
-        `Rule on day ${rule.dayOfWeek} must have endTime strictly after startTime (overnight spans are not supported).`,
-      );
-    }
-    return { dayOfWeek: rule.dayOfWeek, start, end };
+    const overnight =
+      end.hour * 60 + end.minute <= start.hour * 60 + start.minute;
+    return { dayOfWeek: rule.dayOfWeek, start, end, overnight };
   });
 
   // Iterate over UTC days covering the range. A rule's wall-clock date may map to
@@ -94,8 +108,11 @@ export function expandWeeklyRules(
         { ...wallClock, hour: rule.start.hour, minute: rule.start.minute },
         timeZone,
       );
+      const endWallClock = rule.overnight
+        ? nextCalendarDay(wallClock)
+        : wallClock;
       const windowEnd = wallClockToUTC(
-        { ...wallClock, hour: rule.end.hour, minute: rule.end.minute },
+        { ...endWallClock, hour: rule.end.hour, minute: rule.end.minute },
         timeZone,
       );
 
