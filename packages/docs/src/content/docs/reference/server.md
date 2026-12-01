@@ -106,6 +106,11 @@ Bound [`findNextAvailableSlot`](#findnextavailableslot) with `timeZone`,
 `durationMinutes`, `intervalMinutes`, `buffers`, and notice/horizon defaults
 applied.
 
+### `apiary.getCalendarAvailability(input)`
+
+Bound [`getCalendarAvailability`](#getcalendaravailability) with the same
+defaults applied.
+
 ## `getSlots`
 
 ```ts
@@ -430,6 +435,42 @@ export const handler = createFetchHandler({
 
 Errors map to HTTP status codes: `BookingConflictError` → `409`,
 `ValidationError` → `400`, `NotFoundError` → `404`.
+
+## `getCalendarAvailability`
+
+```ts
+function getCalendarAvailability(
+  repository: BookingRepository,
+  input: GetSlotsInput,
+): Promise<CalendarDayAvailability[]>;
+
+interface CalendarDayAvailability {
+  isoString: string; // local "YYYY-MM-DD"
+  date: Date; // local midnight, as a UTC instant
+  availableCount: number;
+  firstAvailable?: Date;
+}
+```
+
+Summarizes availability per **local** calendar day for a range (same input as
+`getSlots`). Days with no available slots are omitted — useful for a
+month/heat-map view.
+
+**Example — summarize a month:**
+
+```ts
+import { getCalendarAvailability } from "@apiary-dev/server";
+
+const days = await getCalendarAvailability(repository, {
+  startDate: new Date("2026-01-01T00:00:00Z"),
+  endDate: new Date("2026-02-01T00:00:00Z"),
+  timeZone: "America/New_York",
+  providerId,
+  durationMinutes: 30,
+  intervalMinutes: 15,
+});
+// [{ isoString: "2026-01-05", availableCount: 12, firstAvailable: ... }, ...]
+```
 
 ## Helpers
 

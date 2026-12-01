@@ -116,4 +116,20 @@ describe("createApiary", () => {
     expect(repository.cancelBooking).toHaveBeenCalledWith("booking-1");
     expect(repository.expireHolds).toHaveBeenCalled();
   });
+
+  it("binds getCalendarAvailability with defaults", async () => {
+    const repository = makeRepository();
+    const apiary = createApiary({
+      repository,
+      defaults: { timeZone: "UTC", durationMinutes: 30, intervalMinutes: 30 },
+    });
+
+    const days = await apiary.getCalendarAvailability({
+      startDate: at("2026-01-05T00:00:00Z"),
+      endDate: at("2026-01-06T00:00:00Z"),
+      now: at("2026-01-04T00:00:00Z"),
+    });
+
+    expect(days[0].availableCount).toBe(2);
+  });
 });

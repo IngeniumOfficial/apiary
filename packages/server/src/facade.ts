@@ -13,11 +13,13 @@ import {
   expireHolds,
   findNextAvailableSlot,
   getBooking,
+  getCalendarAvailability,
   getSlots,
   isRangeAvailable,
   listBookings,
 } from "./operations.js";
 import type {
+  CalendarDayAvailability,
   CancelBookingInput,
   ConfirmBookingInput,
   CreateHoldInput,
@@ -53,6 +55,12 @@ export interface Apiary {
       "timeZone" | "durationMinutes" | "intervalMinutes"
     >,
   ): Promise<TimeSlot[]>;
+  getCalendarAvailability(
+    input: WithDefaults<
+      GetSlotsInput,
+      "timeZone" | "durationMinutes" | "intervalMinutes"
+    >,
+  ): Promise<CalendarDayAvailability[]>;
   isRangeAvailable(
     input: WithDefaults<IsRangeAvailableInput, "timeZone">,
   ): Promise<boolean>;
@@ -101,6 +109,26 @@ export function createApiary(options: ApiaryOptions): Apiary {
   return {
     async getSlots(input) {
       return getSlots(repository, {
+        ...input,
+        timeZone: resolveRequired(input.timeZone, defaults.timeZone, "timeZone"),
+        durationMinutes: resolveRequired(
+          input.durationMinutes,
+          defaults.durationMinutes,
+          "durationMinutes",
+        ),
+        intervalMinutes: resolveRequired(
+          input.intervalMinutes,
+          defaults.intervalMinutes,
+          "intervalMinutes",
+        ),
+        buffers: input.buffers ?? defaults.buffers,
+        minNoticeMinutes: input.minNoticeMinutes ?? defaults.minNoticeMinutes,
+        maxHorizonMinutes: input.maxHorizonMinutes ?? defaults.maxHorizonMinutes,
+        mode: input.mode ?? defaults.mode,
+      });
+    },
+    async getCalendarAvailability(input) {
+      return getCalendarAvailability(repository, {
         ...input,
         timeZone: resolveRequired(input.timeZone, defaults.timeZone, "timeZone"),
         durationMinutes: resolveRequired(

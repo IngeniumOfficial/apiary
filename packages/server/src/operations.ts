@@ -11,8 +11,11 @@ import {
   applyBufferToRange,
   generateTimeSlots,
   rangesOverlap,
+  utcToWallClock,
+  wallClockToUTC,
 } from "@apiary-dev/core";
 import type {
+  CalendarDayAvailability,
   CancelBookingInput,
   ConfirmBookingInput,
   CreateHoldInput,
@@ -209,4 +212,47 @@ export async function findNextAvailableSlot(
   }
 
   return null;
+}
+
+const pad = (value: number): string => String(value).padStart(2, "0");
+
+/**
+ * Summarize availability per local calendar day for a range. Days with no
+ * available slots are omitted.
+ */
+export async function getCalendarAvailability(
+  repository: BookingRepository,
+  input: GetSlotsInput,
+): Promise<CalendarDayAvailability[]> {
+  const slots = await getSlots(repository, input);
+  const days = new Map<string, CalendarDayAvailability>();
+
+  for (const slot of slots) {
+    if (!slot.available) continue;
+
+    const wall = utcToWallClock(slot.start, input.timeZone);
+    const isoString = `${wall.year}-${pad(wall.month)}-${pad(wall.day)}`;
+
+    let day = days.get(isoString);
+    if (!day) {
+      day = {
+        isoString,
+        date: wallClockToUTC({ ...wall, hour: 0, minute: 0 }, input.timeZone),
+        availableCount: 0,
+      };
+      days.set(isoString, day);
+    }
+
+    day.availableCount += 1;
+    if (
+      !day.firstAvailable ||
+      slot.start.getTime() < day.firstAvailable.getTime()
+    ) {
+      day.firstAvailable = slot.start;
+    }
+  }
+
+  return [...days.values()].sort((a, b) =>
+    a.isoString.localeCompare(b.isoString),
+  );
 }

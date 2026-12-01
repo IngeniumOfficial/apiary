@@ -8,6 +8,7 @@ import {
   expireHolds,
   findNextAvailableSlot,
   getBooking,
+  getCalendarAvailability,
   getSlots,
   isRangeAvailable,
   listBookings,
@@ -226,5 +227,48 @@ describe("findNextAvailableSlot", () => {
     });
 
     expect(slot).toBeNull();
+  });
+});
+
+describe("getCalendarAvailability", () => {
+  it("groups available slots by local day", async () => {
+    const repository = makeRepository({
+      getAvailableWindows: vi.fn().mockResolvedValue([
+        { start: at("2026-01-05T09:00:00Z"), end: at("2026-01-05T10:00:00Z") },
+        { start: at("2026-01-06T09:00:00Z"), end: at("2026-01-06T10:00:00Z") },
+      ]),
+    });
+
+    const days = await getCalendarAvailability(repository, {
+      startDate: at("2026-01-05T00:00:00Z"),
+      endDate: at("2026-01-07T00:00:00Z"),
+      timeZone: "UTC",
+      durationMinutes: 30,
+      intervalMinutes: 30,
+      now: at("2026-01-04T00:00:00Z"),
+    });
+
+    expect(days.map((day) => [day.isoString, day.availableCount])).toEqual([
+      ["2026-01-05", 2],
+      ["2026-01-06", 2],
+    ]);
+    expect(days[0].firstAvailable?.toISOString()).toBe(
+      "2026-01-05T09:00:00.000Z",
+    );
+  });
+
+  it("omits days with no available slots", async () => {
+    const repository = makeRepository();
+
+    const days = await getCalendarAvailability(repository, {
+      startDate: at("2026-01-05T00:00:00Z"),
+      endDate: at("2026-01-07T00:00:00Z"),
+      timeZone: "UTC",
+      durationMinutes: 30,
+      intervalMinutes: 30,
+      now: at("2026-01-04T00:00:00Z"),
+    });
+
+    expect(days).toEqual([]);
   });
 });
