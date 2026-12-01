@@ -71,6 +71,16 @@ pnpm add @apiary-dev/client
 
 See the [`@apiary-dev/client` reference](reference/client/) for usage.
 
+## `@apiary-dev/solid`
+
+Unstyled, modular SolidJS widgets. Install alongside Solid:
+
+```bash
+pnpm add @apiary-dev/solid solid-js
+```
+
+See the [`@apiary-dev/solid` reference](reference/solid/) for props and styling.
+
 ## ESM and CJS
 
 All packages are authored in TypeScript with `moduleResolution: "nodenext"`

@@ -24,7 +24,7 @@ reservation - as small, tested, framework-agnostic TypeScript packages.
 | [`@apiary-dev/postgres`](packages/postgres) | PostgreSQL adapter implementing the core `BookingRepository` port                                             | ✅         |
 | [`@apiary-dev/server`](packages/server)     | Transport-agnostic scheduling operations (slots, holds, confirmations)                                        | ✅         |
 | [`@apiary-dev/client`](packages/client) | Typed `fetch` client for the server REST handler | ✅ |
-| `@apiary-dev/solid`                         | SolidJS calendar & booking widgets                                                                            | 🚧 planned |
+| [`@apiary-dev/solid`](packages/solid) | Unstyled, modular SolidJS calendar & slot-picker widgets | ✅ |
 
 ## Quick start
 
@@ -117,8 +117,8 @@ configured.
 ## Status
 
 The core engine, the PostgreSQL adapter, the transport-agnostic server
-operations, and the typed client are implemented, tested, and documented. The
-SolidJS widgets are planned. Contributions toward any of these are welcome.
+operations, the typed client, and the SolidJS widgets are implemented, tested,
+and documented. Contributions are welcome.
 
 ## Contributing
 

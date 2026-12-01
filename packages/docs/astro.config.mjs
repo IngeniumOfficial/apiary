@@ -54,6 +54,7 @@ export default defineConfig({
             { label: "@apiary-dev/postgres", slug: "reference/postgres" },
             { label: "@apiary-dev/server", slug: "reference/server" },
             { label: "@apiary-dev/client", slug: "reference/client" },
+            { label: "@apiary-dev/solid", slug: "reference/solid" },
           ],
         },
       ],
