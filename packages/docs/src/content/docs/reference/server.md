@@ -384,6 +384,53 @@ const next = await findNextAvailableSlot(repository, {
 return next ? serializeSlot(next) : null;
 ```
 
+## `createFetchHandler`
+
+```ts
+function createFetchHandler(
+  options: FetchHandlerOptions,
+): (request: Request) => Promise<Response>;
+
+interface FetchHandlerOptions extends ApiaryOptions {
+  basePath?: string; // default ""
+}
+```
+
+An **optional** REST layer built on the operations. Mount it on any fetch-native
+runtime:
+
+```ts
+import { createFetchHandler } from "@apiary-dev/server";
+
+export const handler = createFetchHandler({
+  repository,
+  defaults: {
+    timeZone: "America/New_York",
+    durationMinutes: 30,
+    intervalMinutes: 15,
+  },
+  basePath: "/api",
+});
+
+// Cloudflare Workers:   export default { fetch: handler }
+// Bun:                  Bun.serve({ fetch: handler })
+// Deno:                 Deno.serve(handler)
+// Node/Express:         call handler(toWebRequest(req)) and write the Response
+```
+
+| Method | Path | Input | Response |
+| --- | --- | --- | --- |
+| GET | `/slots` | `parseSlotsQuery` params | `{ slots }` |
+| GET | `/next-slot` | `after`, `timeZone`, `duration`, `interval`, `providerId`, `lookaheadDays` | `{ slot \| null }` |
+| POST | `/holds` | `{ serviceId, providerId, start, end, customerId? }` | `201 { holdToken, expiresAt }` |
+| POST | `/bookings/confirm` | `{ holdToken, customerDetails }` | `{ bookingId }` |
+| GET | `/bookings` | `providerId`, `customerId`, `status`, `from`, `to`, `limit`, `offset` | `{ bookings }` |
+| GET | `/bookings/:id` | — | `{ booking }` or `404` |
+| POST | `/bookings/:id/cancel` | — | `204` |
+
+Errors map to HTTP status codes: `BookingConflictError` → `409`,
+`ValidationError` → `400`, `NotFoundError` → `404`.
+
 ## Helpers
 
 ### `parseSlotsQuery`

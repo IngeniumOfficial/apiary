@@ -1,4 +1,9 @@
-import type { TimeRange, TimeSlot } from "@apiary-dev/core";
+import type {
+  Booking,
+  BookingStatus,
+  TimeRange,
+  TimeSlot,
+} from "@apiary-dev/core";
 import { ValidationError } from "@apiary-dev/core";
 import type { GetSlotsInput } from "./types.js";
 
@@ -105,5 +110,32 @@ export function serializeSlot(slot: TimeSlot): {
     ...serializeTimeRange(slot),
     available: slot.available,
     reason: slot.reason,
+  };
+}
+
+/** Serialize a booking for JSON transport. */
+export function serializeBooking(booking: Booking): {
+  id: string;
+  serviceId: string;
+  providerId: string;
+  start: string;
+  end: string;
+  status: BookingStatus;
+  customerId?: string;
+  customerDetails?: Record<string, unknown>;
+  holdExpiresAt?: string;
+  createdAt: string;
+} {
+  return {
+    id: booking.id,
+    serviceId: booking.serviceId,
+    providerId: booking.providerId,
+    start: booking.start.toISOString(),
+    end: booking.end.toISOString(),
+    status: booking.status,
+    customerId: booking.customerId,
+    customerDetails: booking.customerDetails,
+    holdExpiresAt: booking.holdExpiresAt?.toISOString(),
+    createdAt: booking.createdAt.toISOString(),
   };
 }

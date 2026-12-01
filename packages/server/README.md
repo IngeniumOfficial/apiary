@@ -82,6 +82,23 @@ app.get("/api/slots", async (req, res) => {
 });
 ```
 
+Or ship a ready-made REST API with the optional fetch handler:
+
+```ts
+import { createFetchHandler } from "@apiary-dev/server";
+
+export default {
+  fetch: createFetchHandler({
+    repository,
+    defaults: { timeZone: "America/New_York", durationMinutes: 30, intervalMinutes: 15 },
+    basePath: "/api",
+  }),
+};
+```
+
+Routes: `GET /slots`, `GET /next-slot`, `POST /holds`, `POST /bookings/confirm`,
+`GET /bookings`, `GET /bookings/:id`, `POST /bookings/:id/cancel`.
+
 ## Documentation
 
 Full guides and API reference: [apiary-f4n.pages.dev](https://apiary-f4n.pages.dev/).
