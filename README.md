@@ -14,7 +14,7 @@ reservation - as small, tested, framework-agnostic TypeScript packages.
   shift-based _explicit availability_, unified behind one slot generator.
 - **Race-proof by default**: the PostgreSQL adapter enforces double-booking
   prevention with GIST exclusion constraints at the database level.
-- **Typed ESM/CJS**: bundled ESM and CJS with type declarations on npm.
+- **Typed distributions**: bundled ESM + CJS with type declarations (ESM-only for `@apiary-dev/solid`, which targets Solid 2).
 
 ## Packages
 

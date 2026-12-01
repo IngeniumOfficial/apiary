@@ -528,6 +528,39 @@ const payload = slots.map(serializeSlot);
 // [{ start: "2026-01-05T09:00:00.000Z", end: "...", available: true, reason: "AVAILABLE" }]
 ```
 
+### `serializeBooking`
+
+```ts
+function serializeBooking(booking: Booking): {
+  id: string;
+  serviceId: string;
+  providerId: string;
+  start: string;
+  end: string;
+  status: BookingStatus;
+  customerId?: string;
+  customerDetails?: Record<string, unknown>;
+  holdExpiresAt?: string;
+  createdAt: string;
+};
+```
+
+Converts a booking's `Date`s to ISO strings for JSON transport.
+
+### `serializeCalendarDayAvailability`
+
+```ts
+function serializeCalendarDayAvailability(day: CalendarDayAvailability): {
+  isoString: string;
+  date: string;
+  availableCount: number;
+  firstAvailable?: string;
+};
+```
+
+Serializes a `getCalendarAvailability` day summary for JSON transport (used by
+the `/availability/calendar` route).
+
 ## Errors
 
 Re-exported from `@apiary-dev/core`:

@@ -39,7 +39,7 @@ bundled ESM/CJS with type declarations.
 | [`@apiary-dev/postgres`](reference/postgres/) | ✅ Implemented | PostgreSQL adapter implementing the core `BookingRepository` port with database-level race protection. |
 | [`@apiary-dev/server`](reference/server/) | ✅ Implemented | Transport-agnostic operations that bind a `BookingRepository` to the core engine: slot generation, availability checks, holds, and confirmations. |
 | [`@apiary-dev/client`](reference/client/) | ✅ Implemented | Typed `fetch` client for the server REST handler. |
-| [`@apiary-dev/solid`](reference/solid/) | ✅ Implemented | Unstyled, modular SolidJS calendar and slot-picker widgets. |
+| [`@apiary-dev/solid`](reference/solid/) | ✅ Implemented | Unstyled, modular SolidJS 2 calendar and slot-picker widgets. |
 
 ## How the pieces fit together
 

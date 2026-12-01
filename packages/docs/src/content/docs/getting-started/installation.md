@@ -83,9 +83,11 @@ See the [`@apiary-dev/solid` reference](reference/solid/) for props and styling.
 
 ## ESM and CJS
 
-All packages are authored in TypeScript with `moduleResolution: "nodenext"`
-and published as dual ESM/CJS with bundled type declarations, so no special
-transpilation is required in consumers.
+Most packages (`core`, `postgres`, `server`, `client`) are authored in
+TypeScript with `moduleResolution: "nodenext"` and published as dual ESM/CJS with
+bundled type declarations, so no special transpilation is required.
+`@apiary-dev/solid` is **ESM-only**, matching Solid 2's module format — use it
+from an ESM bundler or runtime.
 
 ## Requirements of your bundler
 

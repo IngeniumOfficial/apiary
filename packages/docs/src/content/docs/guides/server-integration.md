@@ -81,6 +81,25 @@ const { bookingId } = await apiary.confirmBooking({
 });
 ```
 
+### Booking lifecycle and discovery
+
+The facade also binds:
+
+- `cancelBooking({ bookingId })` — cancel a hold or confirmed booking.
+- `getBooking({ bookingId })` — read a single booking (`null` if missing).
+- `listBookings({ providerId?, status?, from?, to? })` — list bookings.
+- `expireHolds()` — mark stale holds as expired.
+- `findNextAvailableSlot({ after, ... })` — the first bookable slot (see the
+  [reference](reference/server/#findnextavailableslot)).
+- `getCalendarAvailability({ startDate, endDate, timeZone, ... })` — per-day
+  availability counts (`timeZone` is required here).
+
+```ts
+const upcoming = await apiary.listBookings({ providerId, status: "confirmed" });
+await apiary.cancelBooking({ bookingId });
+const days = await apiary.getCalendarAvailability({ startDate, endDate, timeZone });
+```
+
 ## Framework integration
 
 Because these are plain functions, each framework wires them its own way.

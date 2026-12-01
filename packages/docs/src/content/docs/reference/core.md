@@ -79,6 +79,21 @@ interface Booking {
 }
 ```
 
+### `CalendarDayAvailability`
+
+```ts
+interface CalendarDayAvailability {
+  isoString: string; // local "YYYY-MM-DD"
+  date: Date; // local midnight, as a UTC instant
+  availableCount: number;
+  firstAvailable?: Date;
+}
+```
+
+Per-day availability summary returned by the
+[`getCalendarAvailability`](reference/server/#getcalendaravailability) server
+operation and the client equivalent.
+
 ### `SlotGeneratorOptions`
 
 ```ts
@@ -522,3 +537,13 @@ interface CalendarDay {
   blockReason?: "OUT_OF_BOUNDS" | "CUSTOM_EXCLUSION" | "PAST_DATE";
 }
 ```
+
+### `MonthGrid` / `WeekGrid`
+
+```ts
+type MonthGrid = CalendarDay[][]; // week rows
+type WeekGrid = CalendarDay[]; // a single week
+```
+
+Return types of `buildMonthMatrix` / `buildMultiWeekMatrix` (`MonthGrid`) and
+`buildWeekMatrix` (`WeekGrid`).
