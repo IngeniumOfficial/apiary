@@ -1,5 +1,12 @@
 # @apiary-dev/server
 
+## 0.2.1
+
+### Patch Changes
+
+- 6948084: Add an optional `createFetchHandler` REST layer that exposes the server
+  operations over HTTP (`/slots`, `/holds`, `/bookings`, `/next-slot`).
+
 ## 0.2.0
 
 ### Minor Changes
