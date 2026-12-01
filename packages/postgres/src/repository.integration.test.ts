@@ -78,6 +78,24 @@ describeDb("PostgresBookingRepository (integration)", () => {
       ]);
     });
 
+    it("uses a stored time zone when the caller omits one", async () => {
+      await pool.query(
+        `INSERT INTO scheduling_business_hours
+           (day_of_week, start_time, end_time, time_zone)
+         VALUES (1, '09:00', '17:00', 'America/New_York')`,
+      );
+
+      const windows = await repository.getAvailableWindows({
+        startDate: at("2026-01-05T00:00:00Z"),
+        endDate: at("2026-01-06T00:00:00Z"),
+        mode: "dynamic",
+      });
+
+      expect(windows).toEqual([
+        { start: at("2026-01-05T14:00:00Z"), end: at("2026-01-05T22:00:00Z") },
+      ]);
+    });
+
     it("combines provider-scoped rules with global fallback rules", async () => {
       await pool.query(
         `INSERT INTO scheduling_business_hours (provider_id, day_of_week, start_time, end_time)

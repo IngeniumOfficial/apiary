@@ -6,8 +6,11 @@ export interface GetSlotsInput {
   startDate: Date;
   /** Query range end (exclusive), UTC */
   endDate: Date;
-  /** IANA timezone the dynamic weekly rules are expressed in */
-  timeZone: string;
+  /**
+   * Fallback IANA timezone for dynamic rules. Adapters may use a timezone
+   * stored per rule instead, so this may be omitted.
+   */
+  timeZone?: string;
   providerId?: string;
   /** Availability model (default: "dynamic") */
   mode?: "dynamic" | "explicit";
@@ -64,7 +67,7 @@ export interface GetBookingInput {
 export interface FindNextAvailableSlotInput {
   /** Earliest start time to consider */
   after: Date;
-  timeZone: string;
+  timeZone?: string;
   providerId?: string;
   mode?: "dynamic" | "explicit";
   durationMinutes: number;
@@ -76,7 +79,7 @@ export interface FindNextAvailableSlotInput {
   lookaheadDays?: number;
 }
 
-/** Input for {@link getCalendarAvailability} (same shape as {@link GetSlotsInput}). */
-export type CalendarAvailabilityInput = GetSlotsInput;
+/** Input for {@link getCalendarAvailability} (timezone required for grouping). */
+export type CalendarAvailabilityInput = GetSlotsInput & { timeZone: string };
 
 export type { CalendarDayAvailability } from "@apiary-dev/core";

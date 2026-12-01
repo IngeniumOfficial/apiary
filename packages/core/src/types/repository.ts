@@ -26,8 +26,11 @@ export interface BookingRepository {
     endDate: Date;
     providerId?: string;
     mode: "dynamic" | "explicit";
-    /** IANA timezone the dynamic weekly rules are expressed in */
-    timeZone: string;
+    /**
+     * Fallback IANA timezone for dynamic rules that do not store their own.
+     * Adapters may derive the timezone from storage instead.
+     */
+    timeZone?: string;
   }): Promise<AvailableWindow[]>;
 
   /** Fetch confirmed bookings and active holds in target window */

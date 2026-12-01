@@ -228,4 +228,28 @@ describe("createFetchHandler", () => {
     expect(body.days[0].availableCount).toBe(2);
     expect(typeof body.days[0].date).toBe("string");
   });
+
+  it("GET /slots works without a timeZone (stored zones)", async () => {
+    const handler = makeHandler();
+
+    const res = await handler(
+      new Request(
+        "http://test/slots?start=2026-01-05T00:00:00Z&end=2026-01-06T00:00:00Z&duration=30&interval=30",
+      ),
+    );
+
+    expect(res.status).toBe(200);
+  });
+
+  it("GET /availability/calendar requires a timeZone", async () => {
+    const handler = makeHandler();
+
+    const res = await handler(
+      new Request(
+        "http://test/availability/calendar?start=2026-01-05T00:00:00Z&end=2026-01-06T00:00:00Z&duration=30&interval=30",
+      ),
+    );
+
+    expect(res.status).toBe(400);
+  });
 });

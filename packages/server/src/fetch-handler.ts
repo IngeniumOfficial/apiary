@@ -115,9 +115,16 @@ export function createFetchHandler(
       }
 
       if (method === "GET" && path === "/availability/calendar") {
-        const days = await apiary.getCalendarAvailability(
-          parseSlotsQuery(params),
-        );
+        const input = parseSlotsQuery(params);
+        if (!input.timeZone) {
+          throw new ValidationError(
+            'Missing required query parameter "timeZone" for calendar availability',
+          );
+        }
+        const days = await apiary.getCalendarAvailability({
+          ...input,
+          timeZone: input.timeZone,
+        });
         return json({ days: days.map(serializeCalendarDayAvailability) });
       }
 

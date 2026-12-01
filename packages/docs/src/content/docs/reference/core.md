@@ -149,7 +149,8 @@ interface BookingRepository {
     endDate: Date;
     providerId?: string;
     mode: "dynamic" | "explicit";
-    timeZone: string;
+    /** Fallback for rules that do not store their own zone */
+    timeZone?: string;
   }): Promise<AvailableWindow[]>;
 
   getBookingsInRange(

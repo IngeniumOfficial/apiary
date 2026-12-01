@@ -122,7 +122,8 @@ function getSlots(
 interface GetSlotsInput {
   startDate: Date;
   endDate: Date;
-  timeZone: string;
+  /** Fallback IANA timezone; may be stored per rule instead */
+  timeZone?: string;
   providerId?: string;
   mode?: "dynamic" | "explicit"; // default "dynamic"
   durationMinutes: number;
@@ -358,7 +359,7 @@ function findNextAvailableSlot(
 
 interface FindNextAvailableSlotInput {
   after: Date;
-  timeZone: string;
+  timeZone?: string;
   providerId?: string;
   mode?: "dynamic" | "explicit";
   durationMinutes: number;
@@ -442,7 +443,8 @@ Errors map to HTTP status codes: `BookingConflictError` → `409`,
 ```ts
 function getCalendarAvailability(
   repository: BookingRepository,
-  input: GetSlotsInput,
+  // CalendarAvailabilityInput = GetSlotsInput & { timeZone: string }
+  input: CalendarAvailabilityInput,
 ): Promise<CalendarDayAvailability[]>;
 
 interface CalendarDayAvailability {

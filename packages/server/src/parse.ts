@@ -50,9 +50,6 @@ function parseRequiredNumber(value: string | undefined, key: string): number {
  */
 export function parseSlotsQuery(input: QueryInput): GetSlotsInput {
   const timeZone = read(input, "timeZone");
-  if (!timeZone) {
-    throw new ValidationError('Missing required query parameter "timeZone"');
-  }
 
   const rawMode = read(input, "mode");
   let mode: "dynamic" | "explicit" | undefined;

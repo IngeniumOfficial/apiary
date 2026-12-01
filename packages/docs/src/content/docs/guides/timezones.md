@@ -61,13 +61,13 @@ spring-forward produces a 14:00 UTC window while the Monday after produces a
 
 ## Who owns the timezone?
 
-The repository port takes `timeZone` as a **caller-supplied parameter** on
-`getAvailableWindows`. This keeps the storage schema simple (rules store bare
-times, not offsets) and pushes the timezone decision to the layer that knows
-it — typically the server, which knows each provider's region.
+Timezone is stored **per business-hours rule** (`scheduling_business_hours.time_zone`)
+and used automatically when expanding availability. All rules for a provider
+should share that provider's IANA zone.
 
-For a single-timezone deployment this is just a constant. For multi-region,
-you would resolve the provider's IANA timezone before calling the repository:
+`getAvailableWindows` still accepts an optional `timeZone` as a **fallback** for
+rules that do not store one, which keeps older data working and lets you migrate
+gradually:
 
 ```ts
 const windows = await bookings.getAvailableWindows({
@@ -75,9 +75,12 @@ const windows = await bookings.getAvailableWindows({
   endDate,
   providerId,
   mode: "dynamic",
-  timeZone: getProviderTimezone(providerId), // "America/Los_Angeles", etc.
+  // omit timeZone to use the stored zone; pass one only as a fallback
 });
 ```
+
+For explicit shifts, no timezone is needed — shifts are stored as absolute
+`TSTZRANGE` values.
 
 ## Daylight-saving edge cases
 

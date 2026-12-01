@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Pool } from "pg";
-import { NotFoundError } from "@apiary-dev/core";
+import { NotFoundError, ValidationError } from "@apiary-dev/core";
 import {
   BookingConflictError,
   PostgresBookingRepository,
@@ -89,6 +89,95 @@ describe("PostgresBookingRepository", () => {
           end: new Date("2026-01-06T02:00:00Z"),
         },
       ]);
+    });
+
+    it("uses a rule's stored time zone when the caller omits one", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({
+        rows: [
+          {
+            day_of_week: 1,
+            start_time: "09:00:00",
+            end_time: "17:00:00",
+            time_zone: "America/New_York",
+          },
+        ],
+      });
+      const repository = repo(pool);
+
+      const windows = await repository.getAvailableWindows({
+        startDate: new Date("2026-01-05T00:00:00Z"),
+        endDate: new Date("2026-01-06T00:00:00Z"),
+        mode: "dynamic",
+      });
+
+      expect(windows).toEqual([
+        {
+          start: new Date("2026-01-05T14:00:00Z"),
+          end: new Date("2026-01-05T22:00:00Z"),
+        },
+      ]);
+    });
+
+    it("groups rules by their stored time zones", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({
+        rows: [
+          {
+            day_of_week: 1,
+            start_time: "09:00:00",
+            end_time: "10:00:00",
+            time_zone: "UTC",
+          },
+          {
+            day_of_week: 1,
+            start_time: "09:00:00",
+            end_time: "10:00:00",
+            time_zone: "America/New_York",
+          },
+        ],
+      });
+      const repository = repo(pool);
+
+      const windows = await repository.getAvailableWindows({
+        startDate: new Date("2026-01-05T00:00:00Z"),
+        endDate: new Date("2026-01-06T00:00:00Z"),
+        mode: "dynamic",
+      });
+
+      expect(windows).toEqual([
+        {
+          start: new Date("2026-01-05T09:00:00Z"),
+          end: new Date("2026-01-05T10:00:00Z"),
+        },
+        {
+          start: new Date("2026-01-05T14:00:00Z"),
+          end: new Date("2026-01-05T15:00:00Z"),
+        },
+      ]);
+    });
+
+    it("throws ValidationError when no time zone is available", async () => {
+      const pool = fakePool();
+      pool.query.mockResolvedValue({
+        rows: [
+          {
+            day_of_week: 1,
+            start_time: "09:00:00",
+            end_time: "17:00:00",
+            time_zone: null,
+          },
+        ],
+      });
+      const repository = repo(pool);
+
+      await expect(
+        repository.getAvailableWindows({
+          startDate: new Date("2026-01-05T00:00:00Z"),
+          endDate: new Date("2026-01-06T00:00:00Z"),
+          mode: "dynamic",
+        }),
+      ).rejects.toBeInstanceOf(ValidationError);
     });
   });
 

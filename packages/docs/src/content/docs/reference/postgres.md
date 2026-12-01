@@ -41,12 +41,15 @@ getAvailableWindows(params: {
   endDate: Date;
   providerId?: string;
   mode: "dynamic" | "explicit";
-  timeZone: string;
+  /** Fallback for rules that do not store their own zone */
+  timeZone?: string;
 }): Promise<AvailableWindow[]>;
 ```
 
 - **`mode: "dynamic"`** — reads `scheduling_business_hours` and expands them
-  with core's `expandWeeklyRules`, using the supplied `timeZone`.
+  with core's `expandWeeklyRules`. Each rule's `time_zone` is used when set;
+  otherwise the optional `timeZone` parameter is the fallback. Rules using
+  different zones are expanded separately and merged.
   `provider_id IS NULL` rows act as global fallback rules; a non-null
   `providerId` matches both the provider's rules and the global ones.
 - **`mode: "explicit"`** — reads `scheduling_shifts` where `is_published =
@@ -284,7 +287,7 @@ The migration (`src/migrations/001_init.sql`) creates:
 
 | Table | Purpose | Notable constraints |
 | --- | --- | --- |
-| `scheduling_business_hours` | Weekly rules (dynamic mode) | `day_of_week` 0–6, nullable `provider_id` (global fallback); `end_time` may be earlier than `start_time` for overnight rules |
+| `scheduling_business_hours` | Weekly rules (dynamic mode) | `day_of_week` 0–6, `time_zone TEXT` (per rule), nullable `provider_id` (global fallback); `end_time` may be earlier than `start_time` for overnight rules |
 | `scheduling_shifts` | Admin shifts (explicit mode) | `shift_window TSTZRANGE`, `is_published` gates availability |
 | `scheduling_bookings` | Holds + confirmed bookings | `EXCLUDE USING GIST (provider_id WITH =, booking_window WITH &&) WHERE status IN ('hold','confirmed')` |
 

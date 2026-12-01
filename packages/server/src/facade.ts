@@ -19,6 +19,7 @@ import {
   listBookings,
 } from "./operations.js";
 import type {
+  CalendarAvailabilityInput,
   CalendarDayAvailability,
   CancelBookingInput,
   ConfirmBookingInput,
@@ -57,7 +58,7 @@ export interface Apiary {
   ): Promise<TimeSlot[]>;
   getCalendarAvailability(
     input: WithDefaults<
-      GetSlotsInput,
+      CalendarAvailabilityInput,
       "timeZone" | "durationMinutes" | "intervalMinutes"
     >,
   ): Promise<CalendarDayAvailability[]>;
@@ -110,7 +111,7 @@ export function createApiary(options: ApiaryOptions): Apiary {
     async getSlots(input) {
       return getSlots(repository, {
         ...input,
-        timeZone: resolveRequired(input.timeZone, defaults.timeZone, "timeZone"),
+        timeZone: input.timeZone ?? defaults.timeZone,
         durationMinutes: resolveRequired(
           input.durationMinutes,
           defaults.durationMinutes,
@@ -176,7 +177,7 @@ export function createApiary(options: ApiaryOptions): Apiary {
     async findNextAvailableSlot(input) {
       return findNextAvailableSlot(repository, {
         ...input,
-        timeZone: resolveRequired(input.timeZone, defaults.timeZone, "timeZone"),
+        timeZone: input.timeZone ?? defaults.timeZone,
         durationMinutes: resolveRequired(
           input.durationMinutes,
           defaults.durationMinutes,

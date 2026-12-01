@@ -6,6 +6,7 @@ import {
 } from "@apiary-dev/core";
 import type {
   ApiaryClientOptions,
+  CalendarAvailabilityParams,
   ConfirmBookingParams,
   CreateHoldParams,
   FindNextSlotParams,
@@ -169,7 +170,7 @@ export class ApiaryClient {
   }
 
   async getCalendarAvailability(
-    params: GetSlotsParams,
+    params: CalendarAvailabilityParams,
   ): Promise<CalendarDayAvailability[]> {
     const data = await this.request<{ days: SerializedCalendarDay[] }>(
       `/availability/calendar${slotsQuery(params)}`,

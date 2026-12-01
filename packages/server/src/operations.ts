@@ -15,6 +15,7 @@ import {
   wallClockToUTC,
 } from "@apiary-dev/core";
 import type {
+  CalendarAvailabilityInput,
   CalendarDayAvailability,
   CancelBookingInput,
   ConfirmBookingInput,
@@ -35,7 +36,7 @@ async function fetchAvailability(
   params: {
     startDate: Date;
     endDate: Date;
-    timeZone: string;
+    timeZone?: string;
     providerId?: string;
     mode?: "dynamic" | "explicit";
   },
@@ -222,7 +223,7 @@ const pad = (value: number): string => String(value).padStart(2, "0");
  */
 export async function getCalendarAvailability(
   repository: BookingRepository,
-  input: GetSlotsInput,
+  input: CalendarAvailabilityInput,
 ): Promise<CalendarDayAvailability[]> {
   const slots = await getSlots(repository, input);
   const days = new Map<string, CalendarDayAvailability>();

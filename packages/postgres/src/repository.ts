@@ -11,6 +11,7 @@ import type {
 import {
   BookingConflictError,
   NotFoundError,
+  ValidationError,
   expandWeeklyRules,
 } from "@apiary-dev/core";
 
@@ -55,7 +56,7 @@ export class PostgresBookingRepository implements BookingRepository {
     endDate: Date;
     providerId?: string;
     mode: "dynamic" | "explicit";
-    timeZone: string;
+    timeZone?: string;
   }): Promise<AvailableWindow[]> {
     return params.mode === "explicit"
       ? this.getExplicitWindows(params)
@@ -66,27 +67,62 @@ export class PostgresBookingRepository implements BookingRepository {
     startDate: Date;
     endDate: Date;
     providerId?: string;
-    timeZone: string;
+    timeZone?: string;
   }): Promise<AvailableWindow[]> {
     const result = await this.pool.query(
-      `SELECT day_of_week, start_time, end_time
+      `SELECT day_of_week, start_time, end_time, time_zone
        FROM scheduling_business_hours
        WHERE $1::uuid IS NULL OR provider_id = $1 OR provider_id IS NULL`,
       [params.providerId ?? null],
     );
 
-    const rules: WeeklyRule[] = result.rows.map((row) => ({
-      dayOfWeek: Number(row.day_of_week) as WeeklyRule["dayOfWeek"],
-      startTime: row.start_time.slice(0, 5),
-      endTime: row.end_time.slice(0, 5),
-    }));
+    // Group rules by their effective timezone: a rule's stored zone wins,
+    // falling back to the caller's. Different groups may use different zones.
+    const groups = new Map<string, WeeklyRule[]>();
+    for (const row of result.rows) {
+      const timeZone: string | undefined = row.time_zone ?? params.timeZone;
+      if (!timeZone) {
+        throw new ValidationError(
+          "No time zone available: set scheduling_business_hours.time_zone or pass timeZone",
+        );
+      }
+      const rules = groups.get(timeZone) ?? [];
+      rules.push({
+        dayOfWeek: Number(row.day_of_week) as WeeklyRule["dayOfWeek"],
+        startTime: row.start_time.slice(0, 5),
+        endTime: row.end_time.slice(0, 5),
+      });
+      groups.set(timeZone, rules);
+    }
 
-    return expandWeeklyRules({
-      rules,
-      startDate: params.startDate,
-      endDate: params.endDate,
-      timeZone: params.timeZone,
-    });
+    const windows: AvailableWindow[] = [];
+    for (const [timeZone, rules] of groups) {
+      windows.push(
+        ...expandWeeklyRules({
+          rules,
+          startDate: params.startDate,
+          endDate: params.endDate,
+          timeZone,
+        }),
+      );
+    }
+
+    windows.sort(
+      (a, b) =>
+        a.start.getTime() - b.start.getTime() ||
+        a.end.getTime() - b.end.getTime(),
+    );
+
+    const seen = new Set<string>();
+    const merged: AvailableWindow[] = [];
+    for (const window of windows) {
+      const key = `${window.start.getTime()}:${window.end.getTime()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(window);
+    }
+
+    return merged;
   }
 
   private async getExplicitWindows(params: {

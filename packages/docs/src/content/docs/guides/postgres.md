@@ -18,6 +18,7 @@ pnpm add @apiary-dev/postgres pg
 Apply `src/migrations/001_init.sql` to your database. It creates three tables:
 
 - **`scheduling_business_hours`** — weekly recurring rules for dynamic mode.
+  `time_zone` stores the IANA zone per rule (used when expanding availability);
   `provider_id` may be `NULL` to act as a global fallback rule applying to all
   providers.
 - **`scheduling_shifts`** — admin-stored shifts for explicit mode. Only rows
@@ -56,7 +57,8 @@ const windows = await bookings.getAvailableWindows({
   endDate: end,
   providerId,
   mode: "dynamic", // or "explicit"
-  timeZone: "America/New_York", // IANA tz for the weekly rules
+  // timeZone is optional: rules store their own zone; pass this as a fallback
+  timeZone: "America/New_York",
 });
 ```
 

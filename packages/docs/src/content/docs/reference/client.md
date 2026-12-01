@@ -41,7 +41,8 @@ getSlots(params: GetSlotsParams): Promise<TimeSlot[]>;
 interface GetSlotsParams {
   startDate: Date;
   endDate: Date;
-  timeZone: string;
+  /** Fallback IANA timezone; may be stored per rule instead */
+  timeZone?: string;
   providerId?: string;
   mode?: "dynamic" | "explicit";
   durationMinutes: number;
@@ -70,11 +71,12 @@ const bookable = slots.filter((slot) => slot.available);
 
 ```ts
 getCalendarAvailability(
-  params: GetSlotsParams,
+  params: CalendarAvailabilityParams, // GetSlotsParams & { timeZone: string }
 ): Promise<CalendarDayAvailability[]>;
 ```
 
-Returns per-day availability summaries (same params as `getSlots`).
+Returns per-day availability summaries. A `timeZone` is required here because
+the day buckets are local to it.
 
 **Example — render a month heat-map:**
 

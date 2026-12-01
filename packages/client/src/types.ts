@@ -17,7 +17,8 @@ export interface ApiaryClientOptions {
 export interface GetSlotsParams {
   startDate: Date;
   endDate: Date;
-  timeZone: string;
+  /** Fallback IANA timezone; may be stored per rule instead */
+  timeZone?: string;
   providerId?: string;
   mode?: "dynamic" | "explicit";
   durationMinutes: number;
@@ -27,9 +28,12 @@ export interface GetSlotsParams {
   maxHorizonMinutes?: number;
 }
 
+/** Calendar grouping needs a timezone to determine local days. */
+export type CalendarAvailabilityParams = GetSlotsParams & { timeZone: string };
+
 export interface FindNextSlotParams {
   after?: Date;
-  timeZone: string;
+  timeZone?: string;
   providerId?: string;
   durationMinutes: number;
   intervalMinutes: number;
